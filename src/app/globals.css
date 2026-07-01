@@ -10,10 +10,16 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  /* IS Audit brand colours */
+  --color-brand-dark:  #163328;
+  --color-brand-green: #3db86c;
+  --color-brand-light: #f4faf6;
+  --color-brand-mid:   #1d4030;
 }
 
 body {
-  background: var(--background);
+  background: var(--color-brand-light);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }

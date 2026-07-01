@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { getSupabaseBrowser } from "@/lib/supabase/browser-client";
 import { linkStaffRecord } from "@/app/actions/auth";
 import { inputClasses } from "@/components/form-field";
+import { Logo } from "@/components/logo";
 
 type Mode = "signin" | "register";
 
@@ -37,7 +38,6 @@ export default function LoginPage() {
       return;
     }
 
-    // Register mode
     const { data, error: signUpError } = await supabase.auth.signUp({ email, password });
     if (signUpError) {
       setError(signUpError.message);
@@ -46,13 +46,11 @@ export default function LoginPage() {
     }
 
     if (!data.session) {
-      // Email confirmation is still enabled in Supabase — user must verify first.
       setInfo("Account created. Check your email to confirm your address, then sign in.");
       setLoading(false);
       return;
     }
 
-    // Link the new auth user to their pre-existing staff record.
     const result = await linkStaffRecord(data.user!.id, email);
     if (!result.success) {
       setError(result.error);
@@ -65,23 +63,35 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12">
-      <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <p className="text-sm font-medium uppercase tracking-wide text-slate-500">IS Audit</p>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900">Leave Application</h1>
+    <main className="flex min-h-screen flex-col items-center justify-center bg-brand-light px-4 py-12">
+      {/* Brand hero */}
+      <div className="mb-8 flex flex-col items-center gap-4">
+        <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-brand-dark shadow-lg">
+          <Logo variant="icon" iconSize={52} />
         </div>
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-brand-dark">
+            IS<span className="text-brand-green">Audit</span>
+          </h1>
+          <p className="mt-0.5 text-xs font-medium uppercase tracking-[0.15em] text-slate-500">
+            Information Systems Audit
+          </p>
+          <p className="mt-3 text-sm text-slate-600">Leave Application System</p>
+        </div>
+      </div>
 
-        <div className="rounded-lg border border-slate-200 bg-white p-8 shadow-sm">
-          <div className="mb-6 flex rounded-md border border-slate-200 p-0.5">
+      {/* Form card */}
+      <div className="w-full max-w-sm">
+        <div className="rounded-xl border border-slate-200 bg-white p-8 shadow-md">
+          <div className="mb-6 flex rounded-lg border border-slate-200 bg-brand-light p-0.5">
             {(["signin", "register"] as const).map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => { setMode(m); setError(null); setInfo(null); }}
-                className={`flex-1 rounded py-1.5 text-sm font-medium transition-colors ${
+                className={`flex-1 rounded-md py-1.5 text-sm font-medium transition-all ${
                   mode === m
-                    ? "bg-slate-900 text-white"
+                    ? "bg-brand-dark text-white shadow-sm"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
@@ -143,7 +153,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-1 rounded-md bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-1 rounded-md bg-brand-dark px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-mid disabled:cursor-not-allowed disabled:opacity-60 transition-colors"
             >
               {loading ? "Please wait…" : mode === "signin" ? "Sign In" : "Create Account"}
             </button>

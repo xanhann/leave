@@ -16,7 +16,7 @@ export function SignOutButton() {
   return (
     <button
       onClick={handleSignOut}
-      className="text-sm text-slate-500 hover:text-slate-900"
+      className="text-sm text-green-300/80 hover:text-white transition-colors"
     >
       Sign Out
     </button>

@@ -103,7 +103,7 @@ export function SupervisorDashboard({ requests }: DashboardProps) {
             <button
               disabled={loading === req.id}
               onClick={() => handleAction(req.id, approveBySupervisor)}
-              className="rounded-md bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800 disabled:opacity-50"
+              className="rounded-md bg-brand-green px-4 py-2 text-sm font-semibold text-white hover:bg-brand-green/90 disabled:opacity-50"
             >
               {loading === req.id ? "…" : "Approve — Forward to Branch Head"}
             </button>

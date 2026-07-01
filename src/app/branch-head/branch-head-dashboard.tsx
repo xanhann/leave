@@ -110,7 +110,7 @@ export function BranchHeadDashboard({ requests }: DashboardProps) {
             </div>
 
             {req.supervisor_comments && (
-              <div className="mt-3 rounded-md border border-slate-100 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+              <div className="mt-3 rounded-md border border-slate-100 bg-brand-light px-3 py-2 text-sm text-slate-700">
                 <span className="font-medium">Supervisor note:</span> {req.supervisor_comments}
               </div>
             )}
@@ -173,7 +173,7 @@ export function BranchHeadDashboard({ requests }: DashboardProps) {
               <button
                 disabled={s.loading}
                 onClick={() => handleApprove(req.id)}
-                className="rounded-md bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800 disabled:opacity-50"
+                className="rounded-md bg-brand-green px-4 py-2 text-sm font-semibold text-white hover:bg-brand-green/90 disabled:opacity-50"
               >
                 {s.loading ? "…" : "Approve"}
               </button>

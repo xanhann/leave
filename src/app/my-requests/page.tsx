@@ -99,7 +99,7 @@ export default async function MyRequestsPage() {
   const staff = await getStaffForUser(user.id);
   if (!staff) {
     return (
-      <main className="flex-1 bg-slate-50 py-10">
+      <main className="flex-1 bg-brand-light py-10">
         <div className="mx-auto w-full max-w-3xl px-4">
           <p className="text-sm text-slate-600">
             Your account isn&apos;t linked to a staff record. Contact your administrator.
@@ -112,7 +112,7 @@ export default async function MyRequestsPage() {
   const requests = await getLeaveRequestsForStaff(staff.id);
 
   return (
-    <main className="flex-1 bg-slate-50 py-10">
+    <main className="flex-1 bg-brand-light py-10">
       <div className="mx-auto w-full max-w-3xl px-4">
         <header className="mb-8 flex items-center justify-between">
           <div>
@@ -123,7 +123,7 @@ export default async function MyRequestsPage() {
           </div>
           <Link
             href="/"
-            className="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+            className="rounded-md bg-brand-dark px-4 py-2 text-sm font-semibold text-white hover:bg-brand-mid"
           >
             + New Request
           </Link>

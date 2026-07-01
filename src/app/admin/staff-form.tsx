@@ -118,11 +118,11 @@ export function StaffForm({ allStaff, initial, action, submitLabel }: StaffFormP
 
       <div className="flex justify-end gap-3">
         <button type="button" onClick={() => router.push("/admin")}
-          className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+          className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-light">
           Cancel
         </button>
         <button type="submit" disabled={loading}
-          className="rounded-md bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60">
+          className="rounded-md bg-brand-dark px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-mid disabled:opacity-60">
           {loading ? "Saving…" : submitLabel}
         </button>
       </div>

@@ -32,7 +32,7 @@ export default async function AdminPage() {
   const staff = await getStaffWithOfficials();
 
   return (
-    <main className="flex-1 bg-slate-50 py-10">
+    <main className="flex-1 bg-brand-light py-10">
       <div className="mx-auto w-full max-w-5xl px-4">
         <header className="mb-8 flex items-center justify-between">
           <div>
@@ -40,14 +40,14 @@ export default async function AdminPage() {
             <p className="mt-1 text-sm text-slate-600">{staff.length} staff record{staff.length === 1 ? "" : "s"}</p>
           </div>
           <Link href="/admin/new"
-            className="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">
+            className="rounded-md bg-brand-dark px-4 py-2 text-sm font-semibold text-white hover:bg-brand-mid">
             + Add Staff Member
           </Link>
         </header>
 
         <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
           <table className="w-full text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50">
+            <thead className="border-b border-slate-200 bg-brand-light">
               <tr>
                 {["Name", "Role", "Rank", "Posting/Branch", "Email", "Supervisor", "Entitlement", ""].map((h) => (
                   <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -58,7 +58,7 @@ export default async function AdminPage() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {staff.map((s) => (
-                <tr key={s.id} className="hover:bg-slate-50">
+                <tr key={s.id} className="hover:bg-brand-light">
                   <td className="px-4 py-3 font-medium text-slate-900">{s.name}</td>
                   <td className="px-4 py-3">
                     <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${roleBadge[s.role]}`}>
