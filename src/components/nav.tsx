@@ -12,7 +12,7 @@ export function Nav({ user, role }: NavProps) {
   return (
     <header className="no-print border-b border-slate-200 bg-white">
       <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-3">
-        <span className="text-sm font-semibold text-slate-900">Audit Service</span>
+        <span className="text-sm font-semibold text-slate-900">IS Audit</span>
 
         <nav className="flex items-center gap-5 text-sm">
           {role === "admin" ? (

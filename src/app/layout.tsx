@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Leave Application — Audit Service",
+  title: "Leave Application — IS Audit",
   description: "Apply for leave online.",
 };
 

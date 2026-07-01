@@ -68,7 +68,7 @@ export default function LoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <p className="text-sm font-medium uppercase tracking-wide text-slate-500">Audit Service</p>
+          <p className="text-sm font-medium uppercase tracking-wide text-slate-500">IS Audit</p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900">Leave Application</h1>
         </div>
 

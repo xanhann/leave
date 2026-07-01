@@ -8,7 +8,7 @@ export const resend = process.env.RESEND_API_KEY
   : null;
 
 export const FROM_ADDRESS =
-  process.env.EMAIL_FROM ?? "Audit Service <onboarding@resend.dev>";
+  process.env.EMAIL_FROM ?? "IS Audit <onboarding@resend.dev>";
 
 export const APP_URL =
   process.env.APP_URL ?? "http://localhost:3000";
