@@ -46,8 +46,8 @@ export default async function AdminPage() {
           </Link>
         </header>
 
-        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+          <table className="w-full min-w-[860px] text-sm">
             <thead className="border-b border-slate-200 bg-brand-light">
               <tr>
                 {["Name", "Role", "Rank", "Posting/Branch", "Email", "Supervisor", "Entitlement", ""].map((h) => (
