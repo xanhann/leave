@@ -4,6 +4,7 @@ import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
 import { getStaffForUser } from "@/lib/data/staff";
 import { getStaffWithOfficials } from "@/lib/data/staff";
 import type { StaffRole } from "@/types/database";
+import { DeleteStaffButton } from "./delete-staff-button";
 
 export const dynamic = "force-dynamic";
 
@@ -70,11 +71,14 @@ export default async function AdminPage() {
                   <td className="px-4 py-3 text-slate-500">{s.email ?? "—"}</td>
                   <td className="px-4 py-3 text-slate-500">{s.supervisorName ?? "—"}</td>
                   <td className="px-4 py-3 text-slate-500 text-center">{s.annual_entitlement}</td>
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-3 whitespace-nowrap">
                     <Link href={`/admin/${s.id}`}
                       className="text-sm font-medium text-slate-600 hover:text-slate-900 underline">
                       Edit
                     </Link>
+                    {s.role !== "admin" && (
+                      <DeleteStaffButton staffId={s.id} staffName={s.name} adminEmail={user.email!} />
+                    )}
                   </td>
                 </tr>
               ))}

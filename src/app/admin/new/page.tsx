@@ -22,12 +22,12 @@ export default async function NewStaffPage() {
         <header className="mb-8">
           <h1 className="text-2xl font-bold text-slate-900">Add Staff Member</h1>
           <p className="mt-1 text-sm text-slate-600">
-            Once saved, the staff member can register at the app with the email address you enter here.
+            Creates a staff record and a login account. Share the temporary password with the staff member — they will be prompted to set a permanent one on first sign-in.
           </p>
         </header>
 
         <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <StaffForm allStaff={allStaff} action={createStaff} submitLabel="Add Staff Member" />
+          <StaffForm allStaff={allStaff} action={createStaff} submitLabel="Add Staff Member" showPasswordField />
         </div>
       </div>
     </main>

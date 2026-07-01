@@ -26,6 +26,7 @@ export interface StaffFormInput {
   salaryRange: string;
   supervisorId: string;
   approvingAuthorityId: string;
+  tempPassword?: string;
 }
 
 function buildPayload(input: StaffFormInput) {
@@ -47,10 +48,37 @@ export async function createStaff(input: StaffFormInput): Promise<AdminResult> {
   const admin = await requireAdmin();
   if (!admin) return { success: false, error: "Not authorised." };
 
+  const password = input.tempPassword?.trim() ?? "";
+  if (password.length < 6) {
+    return { success: false, error: "Temporary password must be at least 6 characters." };
+  }
+
+  const email = input.email.trim().toLowerCase();
   const db = createServerClient();
-  const { error } = await db.from("staff").insert(buildPayload(input));
+
+  const { data: authData, error: authError } = await db.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { must_change_password: true },
+  });
+
+  if (authError) {
+    return {
+      success: false,
+      error: authError.message.includes("already")
+        ? "An account with that email already exists."
+        : authError.message,
+    };
+  }
+
+  const { error } = await db.from("staff").insert({
+    ...buildPayload(input),
+    auth_user_id: authData.user.id,
+  });
 
   if (error) {
+    await db.auth.admin.deleteUser(authData.user.id);
     return {
       success: false,
       error: error.message.includes("unique")
@@ -58,6 +86,29 @@ export async function createStaff(input: StaffFormInput): Promise<AdminResult> {
         : error.message,
     };
   }
+
+  return { success: true };
+}
+
+export async function deleteStaff(staffId: string): Promise<AdminResult> {
+  const admin = await requireAdmin();
+  if (!admin) return { success: false, error: "Not authorised." };
+
+  const db = createServerClient();
+
+  const { data: staffMember } = await db
+    .from("staff")
+    .select("auth_user_id")
+    .eq("id", staffId)
+    .single();
+
+  const { error } = await db.from("staff").delete().eq("id", staffId);
+  if (error) return { success: false, error: error.message };
+
+  if (staffMember?.auth_user_id) {
+    await db.auth.admin.deleteUser(staffMember.auth_user_id);
+  }
+
   return { success: true };
 }
 

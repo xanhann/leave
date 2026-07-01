@@ -19,9 +19,10 @@ interface StaffFormProps {
   initial?: Partial<StaffBasic>;
   action: (input: StaffFormInput) => Promise<{ success: boolean; error?: string }>;
   submitLabel: string;
+  showPasswordField?: boolean;
 }
 
-export function StaffForm({ allStaff, initial, action, submitLabel }: StaffFormProps) {
+export function StaffForm({ allStaff, initial, action, submitLabel, showPasswordField }: StaffFormProps) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,6 +43,7 @@ export function StaffForm({ allStaff, initial, action, submitLabel }: StaffFormP
       salaryRange: fd.get("salaryRange") as string,
       supervisorId: fd.get("supervisorId") as string,
       approvingAuthorityId: fd.get("approvingAuthorityId") as string,
+      tempPassword: showPasswordField ? (fd.get("tempPassword") as string) : undefined,
     });
     setLoading(false);
     if (!result.success) {
@@ -111,6 +113,27 @@ export function StaffForm({ allStaff, initial, action, submitLabel }: StaffFormP
           </select>
         </FormField>
       </div>
+
+      {showPasswordField && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4">
+          <p className="mb-3 text-sm font-medium text-amber-800">
+            Login credentials — share this with the staff member so they can sign in for the first time.
+            They will be prompted to set their own password immediately after.
+          </p>
+          <FormField label="Temporary Password" htmlFor="tempPassword" required>
+            <input
+              id="tempPassword"
+              name="tempPassword"
+              type="text"
+              autoComplete="off"
+              minLength={6}
+              className={inputClasses}
+              placeholder="Min. 6 characters"
+              required
+            />
+          </FormField>
+        </div>
+      )}
 
       {error && (
         <p className="rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>

@@ -29,7 +29,9 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isLoginPage = request.nextUrl.pathname.startsWith("/login");
+  const pathname = request.nextUrl.pathname;
+  const isLoginPage = pathname.startsWith("/login");
+  const isChangePasswordPage = pathname.startsWith("/change-password");
 
   if (!user && !isLoginPage) {
     return NextResponse.redirect(new URL("/login", request.url));
@@ -37,6 +39,10 @@ export async function proxy(request: NextRequest) {
 
   if (user && isLoginPage) {
     return NextResponse.redirect(new URL("/", request.url));
+  }
+
+  if (user && !isChangePasswordPage && user.user_metadata?.must_change_password) {
+    return NextResponse.redirect(new URL("/change-password", request.url));
   }
 
   return response;
