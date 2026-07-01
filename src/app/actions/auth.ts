@@ -1,6 +1,7 @@
 "use server";
 
 import { createServerClient } from "@/lib/supabase/server-client";
+import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
 
 export type LinkStaffResult =
   | { success: true }
@@ -36,4 +37,16 @@ export async function linkStaffRecord(
   }
 
   return { success: true };
+}
+
+export async function markPasswordChanged(): Promise<void> {
+  const authClient = await createAuthServerClient();
+  const { data: { user } } = await authClient.auth.getUser();
+  if (!user) return;
+
+  const db = createServerClient();
+  await db
+    .from("staff")
+    .update({ force_password_change: false })
+    .eq("auth_user_id", user.id);
 }

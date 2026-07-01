@@ -20,11 +20,12 @@ export type StaffRow = {
   email: string | null;
   auth_user_id: string | null;
   role: StaffRole;
+  force_password_change: boolean;
 };
 
 export type LeaveRequestRow = {
   id: string;
-  staff_id: string;
+  staff_id: string | null;
   previous_year_approved: number;
   current_year_entitlement: number;
   total_leave_due: number;
@@ -78,6 +79,7 @@ export type Database = {
             | "email"
             | "auth_user_id"
             | "role"
+            | "force_password_change"
           >
         > &
           Pick<StaffRow, "name" | "rank" | "posting_branch" | "salary_range">;

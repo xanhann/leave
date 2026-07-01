@@ -60,7 +60,7 @@ export async function createStaff(input: StaffFormInput): Promise<AdminResult> {
     email,
     password,
     email_confirm: true,
-    user_metadata: { must_change_password: true },
+    user_metadata: { force_password_change: true },
   });
 
   if (authError) {
@@ -75,6 +75,7 @@ export async function createStaff(input: StaffFormInput): Promise<AdminResult> {
   const { error } = await db.from("staff").insert({
     ...buildPayload(input),
     auth_user_id: authData.user.id,
+    force_password_change: true,
   });
 
   if (error) {
@@ -96,6 +97,8 @@ export async function deleteStaff(staffId: string): Promise<AdminResult> {
 
   const db = createServerClient();
 
+  // Fetch auth_user_id before deleting (the FK ON DELETE SET NULL already
+  // preserves leave_request rows automatically when the staff row is removed).
   const { data: staffMember } = await db
     .from("staff")
     .select("auth_user_id")
@@ -105,6 +108,7 @@ export async function deleteStaff(staffId: string): Promise<AdminResult> {
   const { error } = await db.from("staff").delete().eq("id", staffId);
   if (error) return { success: false, error: error.message };
 
+  // Remove their login access after the DB record is gone.
   if (staffMember?.auth_user_id) {
     await db.auth.admin.deleteUser(staffMember.auth_user_id);
   }

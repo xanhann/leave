@@ -41,7 +41,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
-  if (user && !isChangePasswordPage && user.user_metadata?.must_change_password) {
+  if (user && !isChangePasswordPage && user.user_metadata?.force_password_change) {
     return NextResponse.redirect(new URL("/change-password", request.url));
   }
 

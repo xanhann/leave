@@ -30,17 +30,21 @@ async function fetchWithApplicants(
   if (error) throw error;
   if (!requests || requests.length === 0) return [];
 
+  // Pending requests always have a non-null staff_id; the nullable type
+  // only applies to historical records of deleted staff.
+  const applicantIds = requests.map((r) => r.staff_id).filter((id): id is string => id !== null);
+
   const { data: staffData } = await supabase
     .from("staff")
     .select("id, name, rank, posting_branch")
-    .in("id", requests.map((r) => r.staff_id));
+    .in("id", applicantIds);
 
   const staffMap = new Map((staffData ?? []).map((s) => [s.id, s]));
 
   return requests.map((req) => ({
     ...req,
-    applicant: staffMap.get(req.staff_id) ?? {
-      id: req.staff_id,
+    applicant: staffMap.get(req.staff_id!) ?? {
+      id: req.staff_id!,
       name: "Unknown",
       rank: "",
       posting_branch: "",
@@ -83,7 +87,7 @@ export async function getLeaveRequestForPrint(requestId: string): Promise<LeaveR
     .select("*")
     .eq("id", requestId)
     .single();
-  if (!request) return null;
+  if (!request || !request.staff_id) return null;
 
   const { data: applicant } = await supabase
     .from("staff")

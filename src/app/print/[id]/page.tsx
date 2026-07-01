@@ -21,7 +21,7 @@ export default async function PrintPage({ params }: { params: Promise<{ id: stri
   const { request: req, applicant, supervisorName, supervisorRank, branchHeadName, branchHeadRank } = result;
 
   const formData: LeaveRequestFormData = {
-    staffId: req.staff_id,
+    staffId: req.staff_id ?? "",
     name: applicant.name,
     postingBranch: applicant.posting_branch,
     rank: applicant.rank,

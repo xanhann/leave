@@ -24,7 +24,7 @@ async function getCurrentStaff() {
 
 async function verifyApplicantSupervisor(db: ReturnType<typeof createServerClient>, requestId: string, supervisorId: string) {
   const { data: req } = await db.from("leave_requests").select("staff_id").eq("id", requestId).single();
-  if (!req) return "Request not found.";
+  if (!req?.staff_id) return "Request not found.";
   const { data: staff } = await db.from("staff").select("supervisor_id").eq("id", req.staff_id).single();
   if (!staff || staff.supervisor_id !== supervisorId) return "You are not the supervisor for this request.";
   return null;
@@ -32,7 +32,7 @@ async function verifyApplicantSupervisor(db: ReturnType<typeof createServerClien
 
 async function verifyApplicantBranchHead(db: ReturnType<typeof createServerClient>, requestId: string, branchHeadId: string) {
   const { data: req } = await db.from("leave_requests").select("staff_id").eq("id", requestId).single();
-  if (!req) return "Request not found.";
+  if (!req?.staff_id) return "Request not found.";
   const { data: staff } = await db.from("staff").select("approving_authority_id").eq("id", req.staff_id).single();
   if (!staff || staff.approving_authority_id !== branchHeadId) return "You are not the approving authority for this request.";
   return null;

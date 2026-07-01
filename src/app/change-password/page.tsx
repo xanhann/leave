@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseBrowser } from "@/lib/supabase/browser-client";
+import { markPasswordChanged } from "@/app/actions/auth";
 import { Logo } from "@/components/logo";
 import { inputClasses } from "@/components/form-field";
 
@@ -23,16 +24,21 @@ export default function ChangePasswordPage() {
     setError(null);
 
     const supabase = getSupabaseBrowser();
+
+    // Update the password and clear the force_password_change flag in user metadata.
     const { error: updateError } = await supabase.auth.updateUser({
       password,
-      data: { must_change_password: false },
+      data: { force_password_change: false },
     });
 
-    setLoading(false);
     if (updateError) {
+      setLoading(false);
       setError(updateError.message);
       return;
     }
+
+    // Also clear the flag in the staff table (source of truth).
+    await markPasswordChanged();
 
     router.push("/");
     router.refresh();

@@ -65,6 +65,7 @@ export async function notifyBranchHeadPendingApproval(requestId: string): Promis
       .single();
     if (!req) return;
 
+    if (!req.staff_id) return;
     const staffResult = await db
       .from("staff")
       .select("name, approving_authority_id, supervisor_id")
@@ -116,7 +117,7 @@ export async function notifyStaffApproved(
       .select("staff_id, days_required, date_departure, date_return, branch_head_comments")
       .eq("id", requestId)
       .single();
-    if (!req) return;
+    if (!req?.staff_id) return;
 
     const { data: staff } = await db
       .from("staff")
@@ -160,7 +161,7 @@ export async function notifyStaffRejected(
       .select("staff_id, days_required, date_departure, date_return")
       .eq("id", requestId)
       .single();
-    if (!req) return;
+    if (!req?.staff_id) return;
 
     const { data: staff } = await db
       .from("staff")

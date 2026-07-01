@@ -76,7 +76,7 @@ export async function getStaffList(): Promise<StaffWithBalance[]> {
   const takenByStaffId = new Map<string, number>();
   for (const row of approvedResult.data ?? []) {
     const days = row.days_approved ?? row.days_required ?? 0;
-    takenByStaffId.set(row.staff_id, (takenByStaffId.get(row.staff_id) ?? 0) + days);
+    if (row.staff_id) takenByStaffId.set(row.staff_id, (takenByStaffId.get(row.staff_id) ?? 0) + days);
   }
 
   return (staffResult.data ?? []).map((staff) => ({
