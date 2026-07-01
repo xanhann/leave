@@ -56,6 +56,14 @@ export async function createStaff(input: StaffFormInput): Promise<AdminResult> {
   const email = input.email.trim().toLowerCase();
   const db = createServerClient();
 
+  // If a previous deletion left an orphaned auth user for this email,
+  // remove it now so createUser can succeed.
+  const { data: userList } = await db.auth.admin.listUsers();
+  const orphan = userList?.users?.find((u) => u.email === email);
+  if (orphan) {
+    await db.auth.admin.deleteUser(orphan.id);
+  }
+
   const { data: authData, error: authError } = await db.auth.admin.createUser({
     email,
     password,
@@ -64,12 +72,7 @@ export async function createStaff(input: StaffFormInput): Promise<AdminResult> {
   });
 
   if (authError) {
-    return {
-      success: false,
-      error: authError.message.includes("already")
-        ? "An account with that email already exists."
-        : authError.message,
-    };
+    return { success: false, error: authError.message };
   }
 
   const { error } = await db.from("staff").insert({
@@ -105,13 +108,16 @@ export async function deleteStaff(staffId: string): Promise<AdminResult> {
     .eq("id", staffId)
     .single();
 
+  // Remove login access first so we catch any auth error before touching the DB.
+  if (staffMember?.auth_user_id) {
+    const { error: authError } = await db.auth.admin.deleteUser(staffMember.auth_user_id);
+    if (authError) {
+      return { success: false, error: `Failed to remove login access: ${authError.message}` };
+    }
+  }
+
   const { error } = await db.from("staff").delete().eq("id", staffId);
   if (error) return { success: false, error: error.message };
-
-  // Remove their login access after the DB record is gone.
-  if (staffMember?.auth_user_id) {
-    await db.auth.admin.deleteUser(staffMember.auth_user_id);
-  }
 
   return { success: true };
 }
