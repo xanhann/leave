@@ -1,14 +1,12 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { useRouter } from "next/navigation";
 import { getSupabaseBrowser } from "@/lib/supabase/browser-client";
 import { markPasswordChanged } from "@/app/actions/auth";
 import { Logo } from "@/components/logo";
 import { inputClasses } from "@/components/form-field";
 
 export default function ChangePasswordPage() {
-  const router = useRouter();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [loading, setLoading] = useState(false);
@@ -23,25 +21,35 @@ export default function ChangePasswordPage() {
     setLoading(true);
     setError(null);
 
-    const supabase = getSupabaseBrowser();
+    try {
+      const supabase = getSupabaseBrowser();
 
-    // Update the password and clear the force_password_change flag in user metadata.
-    const { error: updateError } = await supabase.auth.updateUser({
-      password,
-      data: { force_password_change: false },
-    });
+      const { error: updateError } = await supabase.auth.updateUser({
+        password,
+        data: { force_password_change: false },
+      });
 
-    if (updateError) {
+      if (updateError) {
+        setError(updateError.message);
+        return;
+      }
+
+      // Clear the flag in the staff table. Errors here are non-fatal —
+      // the proxy uses user_metadata, so the user can still proceed.
+      try {
+        await markPasswordChanged();
+      } catch {
+        // Non-fatal — don't block navigation.
+      }
+
+      // Full page reload ensures the new session cookie (with updated metadata)
+      // is picked up by the proxy before the next request.
+      window.location.href = "/";
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+    } finally {
       setLoading(false);
-      setError(updateError.message);
-      return;
     }
-
-    // Also clear the flag in the staff table (source of truth).
-    await markPasswordChanged();
-
-    router.push("/");
-    router.refresh();
   }
 
   return (
