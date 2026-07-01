@@ -71,7 +71,7 @@ export function DeleteStaffButton({ staffId, staffName, adminEmail }: Props) {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
           onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}
         >
-          <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-xl">
+          <div className="w-full max-w-sm whitespace-normal rounded-xl border border-slate-200 bg-white p-6 shadow-xl">
             <h2 className="text-base font-semibold text-slate-900">Delete staff member?</h2>
             <p className="mt-1.5 text-sm text-slate-600">
               This will permanently delete <span className="font-medium">{staffName}</span>&apos;s
