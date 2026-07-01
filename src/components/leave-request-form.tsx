@@ -4,6 +4,7 @@ import { FormEvent, useMemo, useState } from "react";
 import { LeaveRequestFormData } from "@/types/leave";
 import type { StaffWithBalance } from "@/types/database";
 import { calculateBalanceOfLeave, calculateTotalLeaveDue, toNumber } from "@/lib/leave-calculations";
+import { isWorkingDay, addWorkingDays } from "@/lib/working-days";
 import { FormField, inputClasses, readOnlyClasses } from "@/components/form-field";
 import { FormSection } from "@/components/form-section";
 import { LeavePrintView } from "@/components/leave-print-view";
@@ -56,13 +57,41 @@ export function LeaveRequestForm({ staff }: LeaveRequestFormProps) {
   const daysRequiredNumber = Number(formData.daysRequired) || 0;
   const exceedsBalance = formData.daysRequired !== "" && daysRequiredNumber > balanceOfLeave;
 
+  // Warn if the chosen departure date is not a working day.
+  const departureDayWarning = useMemo(() => {
+    if (!formData.dateOfDeparture) return null;
+    if (!isWorkingDay(formData.dateOfDeparture)) {
+      return "This date falls on a weekend or public holiday. Please select a working day as your departure date.";
+    }
+    return null;
+  }, [formData.dateOfDeparture]);
+
+  // Auto-calculate Date of Return from departure date + working days required.
+  const computedDateOfReturn = useMemo(() => {
+    const days = Number(formData.daysRequired);
+    if (!formData.dateOfDeparture || !days || days <= 0) return "";
+    if (!isWorkingDay(formData.dateOfDeparture)) return "";
+    return addWorkingDays(formData.dateOfDeparture, days);
+  }, [formData.dateOfDeparture, formData.daysRequired]);
+
   function updateField<K extends keyof LeaveRequestFormData>(field: K, value: LeaveRequestFormData[K]) {
+    setSubmitError(null);
     setSubmitted(false);
     setFormData((prev) => ({ ...prev, [field]: value }));
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (departureDayWarning) {
+      setSubmitError("Please select a valid working day as your departure date.");
+      return;
+    }
+    if (!computedDateOfReturn) {
+      setSubmitError("Please enter a departure date and number of days required.");
+      return;
+    }
+
     setSubmitting(true);
     setSubmitError(null);
 
@@ -73,7 +102,7 @@ export function LeaveRequestForm({ staff }: LeaveRequestFormProps) {
       daysAlreadyTaken: toNumber(formData.daysAlreadyTaken),
       daysRequired: toNumber(formData.daysRequired),
       dateDeparture: formData.dateOfDeparture,
-      dateReturn: formData.dateOfReturn,
+      dateReturn: computedDateOfReturn,
       leaveAddress: formData.leaveAddress,
       phoneNo: formData.phoneNo,
       cellPhone: formData.cellPhone,
@@ -88,6 +117,12 @@ export function LeaveRequestForm({ staff }: LeaveRequestFormProps) {
 
     setSubmitted(true);
   }
+
+  // Merge computed return date into formData for the print view.
+  const printData = useMemo(
+    () => ({ ...formData, dateOfReturn: computedDateOfReturn }),
+    [formData, computedDateOfReturn]
+  );
 
   if (submitted) {
     return (
@@ -115,7 +150,7 @@ export function LeaveRequestForm({ staff }: LeaveRequestFormProps) {
         </div>
 
         <div className="rounded-lg border border-slate-200 shadow-sm print:border-none print:shadow-none">
-          <LeavePrintView data={formData} totalLeaveDue={totalLeaveDue} balanceOfLeave={balanceOfLeave} />
+          <LeavePrintView data={printData} totalLeaveDue={totalLeaveDue} balanceOfLeave={balanceOfLeave} />
         </div>
       </div>
     );
@@ -208,7 +243,7 @@ export function LeaveRequestForm({ staff }: LeaveRequestFormProps) {
           <input
             id="daysRequired"
             type="number"
-            min={0}
+            min={1}
             className={inputClasses}
             value={formData.daysRequired}
             onChange={(e) => updateField("daysRequired", e.target.value)}
@@ -232,19 +267,31 @@ export function LeaveRequestForm({ staff }: LeaveRequestFormProps) {
             value={formData.dateOfDeparture}
             onChange={(e) => updateField("dateOfDeparture", e.target.value)}
             required
+            aria-invalid={!!departureDayWarning}
           />
+          {departureDayWarning && (
+            <p className="mt-1.5 text-sm font-medium text-red-600">{departureDayWarning}</p>
+          )}
         </FormField>
 
-        <FormField label="Date of Return" htmlFor="dateOfReturn" required>
-          <input
+        <FormField
+          label="Date of Return"
+          htmlFor="dateOfReturn"
+          hint="Auto-calculated from departure date and working days"
+        >
+          <div
             id="dateOfReturn"
-            type="date"
-            className={inputClasses}
-            value={formData.dateOfReturn}
-            onChange={(e) => updateField("dateOfReturn", e.target.value)}
-            required
-            min={formData.dateOfDeparture || undefined}
-          />
+            className={readOnlyClasses}
+          >
+            {computedDateOfReturn
+              ? new Date(computedDateOfReturn + "T00:00:00").toLocaleDateString("en-GB", {
+                  day: "2-digit",
+                  month: "short",
+                  year: "numeric",
+                })
+              : <span className="text-slate-400 italic">Awaiting departure date &amp; days required</span>
+            }
+          </div>
         </FormField>
       </FormSection>
 
@@ -321,7 +368,7 @@ export function LeaveRequestForm({ staff }: LeaveRequestFormProps) {
 
       {submitError && (
         <div className="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
-          Couldn&apos;t save this request: {submitError}
+          {submitError}
         </div>
       )}
 
