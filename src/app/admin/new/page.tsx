@@ -1,0 +1,35 @@
+import { redirect } from "next/navigation";
+import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
+import { getStaffForUser, getAllStaffBasic } from "@/lib/data/staff";
+import { createStaff } from "@/app/actions/admin";
+import { StaffForm } from "@/app/admin/staff-form";
+
+export const dynamic = "force-dynamic";
+
+export default async function NewStaffPage() {
+  const authClient = await createAuthServerClient();
+  const { data: { user } } = await authClient.auth.getUser();
+  if (!user) redirect("/login");
+
+  const me = await getStaffForUser(user.id);
+  if (!me || me.role !== "admin") redirect("/");
+
+  const allStaff = await getAllStaffBasic();
+
+  return (
+    <main className="flex-1 bg-slate-50 py-10">
+      <div className="mx-auto w-full max-w-3xl px-4">
+        <header className="mb-8">
+          <h1 className="text-2xl font-bold text-slate-900">Add Staff Member</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Once saved, the staff member can register at the app with the email address you enter here.
+          </p>
+        </header>
+
+        <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+          <StaffForm allStaff={allStaff} action={createStaff} submitLabel="Add Staff Member" />
+        </div>
+      </div>
+    </main>
+  );
+}

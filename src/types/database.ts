@@ -1,0 +1,125 @@
+// NOTE: these must be `type` aliases, not `interface` — postgrest-js's internal
+// generics require Row/Insert/Update to structurally satisfy Record<string, unknown>,
+// which plain interfaces don't (no implicit index signature), silently collapsing
+// every query result to `never`.
+
+export type ApprovalStatus = "pending" | "approved" | "rejected";
+export type WorkflowStatus = "pending_supervisor" | "pending_branch_head" | "approved" | "rejected";
+export type StaffRole = "staff" | "supervisor" | "branch_head" | "admin";
+
+export type StaffRow = {
+  id: string;
+  name: string;
+  rank: string;
+  posting_branch: string;
+  basic_annual_pay: number | null;
+  salary_range: string;
+  annual_entitlement: number;
+  supervisor_id: string | null;
+  approving_authority_id: string | null;
+  email: string | null;
+  auth_user_id: string | null;
+  role: StaffRole;
+};
+
+export type LeaveRequestRow = {
+  id: string;
+  staff_id: string;
+  previous_year_approved: number;
+  current_year_entitlement: number;
+  total_leave_due: number;
+  days_already_taken: number;
+  balance_of_leave: number;
+  days_required: number;
+  date_departure: string;
+  date_return: string;
+  leave_address: string;
+  phone_no: string | null;
+  cell_phone: string;
+  date_submitted: string;
+  status: WorkflowStatus;
+  supervisor_approval_status: ApprovalStatus;
+  supervisor_comments: string | null;
+  supervisor_approved_date: string | null;
+  branch_head_approval_status: ApprovalStatus;
+  branch_head_comments: string | null;
+  branch_head_approved_date: string | null;
+  days_approved: number | null;
+  leave_advance_amount: number | null;
+};
+
+export type StaffWithBalance = StaffRow & {
+  daysAlreadyTaken: number;
+};
+
+// Enriched type used in approval dashboards — includes the applicant's core details.
+export type LeaveRequestWithApplicant = LeaveRequestRow & {
+  applicant: {
+    id: string;
+    name: string;
+    rank: string;
+    posting_branch: string;
+  };
+};
+
+export type Database = {
+  public: {
+    Tables: {
+      staff: {
+        Row: StaffRow;
+        Insert: Partial<
+          Pick<
+            StaffRow,
+            | "id"
+            | "basic_annual_pay"
+            | "annual_entitlement"
+            | "supervisor_id"
+            | "approving_authority_id"
+            | "email"
+            | "auth_user_id"
+            | "role"
+          >
+        > &
+          Pick<StaffRow, "name" | "rank" | "posting_branch" | "salary_range">;
+        Update: Partial<StaffRow>;
+        Relationships: [];
+      };
+      leave_requests: {
+        Row: LeaveRequestRow;
+        Insert: Partial<
+          Pick<
+            LeaveRequestRow,
+            | "id"
+            | "previous_year_approved"
+            | "days_already_taken"
+            | "phone_no"
+            | "date_submitted"
+            | "status"
+            | "supervisor_approval_status"
+            | "supervisor_comments"
+            | "supervisor_approved_date"
+            | "branch_head_approval_status"
+            | "branch_head_comments"
+            | "branch_head_approved_date"
+            | "days_approved"
+            | "leave_advance_amount"
+          >
+        > &
+          Pick<
+            LeaveRequestRow,
+            | "staff_id"
+            | "current_year_entitlement"
+            | "days_required"
+            | "date_departure"
+            | "date_return"
+            | "leave_address"
+            | "cell_phone"
+          >;
+        Update: Partial<LeaveRequestRow>;
+        Relationships: [];
+      };
+    };
+    Views: Record<string, never>;
+    Functions: Record<string, never>;
+  };
+};
