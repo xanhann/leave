@@ -3,6 +3,7 @@ import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
 import { getStaffForUser, getAllStaffBasic } from "@/lib/data/staff";
 import { updateStaff } from "@/app/actions/admin";
 import { StaffForm } from "@/app/admin/staff-form";
+import { ResetPasswordSection } from "@/app/admin/reset-password-section";
 import { createServerClient } from "@/lib/supabase/server-client";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +44,7 @@ export default async function EditStaffPage({ params }: { params: Promise<{ id: 
             action={(input) => updateStaff(id, input)}
             submitLabel="Save Changes"
           />
+          <ResetPasswordSection staffId={id} />
         </div>
       </div>
     </main>
