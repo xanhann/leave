@@ -71,7 +71,7 @@ export function StaffForm({ allStaff, initial, action, submitLabel, showPassword
       setSuccessName(name);
       setFormKey((k) => k + 1);
     } else {
-      router.push("/admin");
+      router.push("/admin/staff");
       router.refresh();
     }
   }
@@ -242,7 +242,7 @@ export function StaffForm({ allStaff, initial, action, submitLabel, showPassword
       <div className="flex justify-end gap-3">
         <button
           type="button"
-          onClick={() => router.push("/admin")}
+          onClick={() => router.push("/admin/staff")}
           className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-light"
         >
           {showPasswordField ? "Done" : "Cancel"}

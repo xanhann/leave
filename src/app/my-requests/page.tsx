@@ -79,14 +79,16 @@ function RequestCard({ req }: { req: LeaveRequestRow }) {
         </p>
       )}
 
-      <div className="mt-3 flex justify-end">
-        <Link
-          href={`/print/${req.id}`}
-          className="text-xs font-medium text-slate-500 hover:text-slate-900 underline"
-        >
-          Print Form
-        </Link>
-      </div>
+      {req.status === "approved" && (
+        <div className="mt-3 flex justify-end">
+          <Link
+            href={`/print/${req.id}`}
+            className="text-xs font-medium text-slate-500 hover:text-slate-900 underline"
+          >
+            Print Form
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

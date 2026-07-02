@@ -39,7 +39,7 @@ function withUnit(value: string, unit: string): string {
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-end gap-2 py-1">
+    <div className="flex items-end gap-1.5 py-0.5">
       <span className="shrink-0 whitespace-nowrap">{label}:</span>
       <span className="min-w-0 flex-1 border-b border-dotted border-black px-0.5">
         {value || " "}
@@ -60,14 +60,14 @@ function DualField({
   rightFlex?: number;
 }) {
   return (
-    <div className="flex items-end gap-6 py-1">
-      <div className="flex items-end gap-2" style={{ flex: leftFlex }}>
+    <div className="flex items-end gap-4 py-0.5">
+      <div className="flex items-end gap-1.5" style={{ flex: leftFlex }}>
         <span className="shrink-0 whitespace-nowrap">{left.label}:</span>
         <span className="min-w-0 flex-1 border-b border-dotted border-black px-0.5">
           {left.value || " "}
         </span>
       </div>
-      <div className="flex items-end gap-2" style={{ flex: rightFlex }}>
+      <div className="flex items-end gap-1.5" style={{ flex: rightFlex }}>
         <span className="shrink-0 whitespace-nowrap">{right.label}:</span>
         <span className="min-w-0 flex-1 border-b border-dotted border-black px-0.5">
           {right.value || " "}
@@ -79,7 +79,7 @@ function DualField({
 
 function SubField({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-end gap-2 py-1 pl-10">
+    <div className="flex items-end gap-1.5 py-0.5 pl-6">
       <span className="shrink-0 whitespace-nowrap">{label}:</span>
       <span className="min-w-0 flex-1 border-b border-dotted border-black px-0.5">
         {value || " "}
@@ -92,12 +92,12 @@ export function LeavePrintView({ data, totalLeaveDue, balanceOfLeave, official }
   return (
     <div
       id="leave-print-view"
-      className="mx-auto w-full max-w-[210mm] bg-white px-12 py-10 font-serif text-[15px] leading-normal text-black print:max-w-none print:p-0"
+      className="mx-auto w-full max-w-[210mm] bg-white px-10 py-8 font-serif text-[11px] leading-snug text-black print:max-w-none print:p-0"
     >
       {/* ── Header ── */}
-      <div className="mb-8 text-center">
-        <h1 className="text-lg font-bold uppercase tracking-widest">Audit Service</h1>
-        <h2 className="text-base font-bold uppercase tracking-widest">Leave Application Form</h2>
+      <div className="mb-3 text-center">
+        <h1 className="text-sm font-bold uppercase tracking-widest">Audit Service</h1>
+        <h2 className="text-xs font-bold uppercase tracking-widest">Leave Application Form</h2>
       </div>
 
       {/* ── 1. Name + Rank ── */}
@@ -120,7 +120,7 @@ export function LeavePrintView({ data, totalLeaveDue, balanceOfLeave, official }
       />
 
       {/* ── 4. Details of Leave Entitlement ── */}
-      <div className="mt-4 py-1">
+      <div className="mt-2 py-0.5">
         <span className="font-semibold">4.  DETAILS OF LEAVE ENTITLEMENT:</span>
       </div>
       <SubField label="a)  Previous Year (if any approved)" value={withUnit(data.previousYearLeave, "day(s)")} />
@@ -130,14 +130,14 @@ export function LeavePrintView({ data, totalLeaveDue, balanceOfLeave, official }
       <SubField label="e)  Balance of Leave" value={`${balanceOfLeave} day(s)`} />
 
       {/* ── 5. Number of Days Required ── */}
-      <div className="mt-4">
+      <div className="mt-2">
         <Field label="5.  NUMBER OF DAYS REQUIRED" value={withUnit(data.daysRequired, "day(s)")} />
         <SubField label="a)  Date of Departure" value={formatDate(data.dateOfDeparture)} />
         <SubField label="b)  Date of Return" value={formatDate(data.dateOfReturn)} />
       </div>
 
       {/* ── 6. Leave Address ── */}
-      <div className="mt-4">
+      <div className="mt-2">
         <Field label="6.  LEAVE ADDRESS" value={data.leaveAddress} />
       </div>
 
@@ -158,7 +158,7 @@ export function LeavePrintView({ data, totalLeaveDue, balanceOfLeave, official }
       />
 
       {/* ── 9. Immediate Supervisor ── */}
-      <div className="mt-6 py-1">
+      <div className="mt-3 py-0.5">
         <p className="font-bold uppercase">
           9.  Immediate Supervisor / Branch Head / Sectional Head / Team Leader
         </p>
@@ -178,10 +178,10 @@ export function LeavePrintView({ data, totalLeaveDue, balanceOfLeave, official }
       />
 
       {/* ── Double separator ── */}
-      <div className="mt-5 border-t-4 border-double border-black" />
+      <div className="mt-3 border-t-4 border-double border-black" />
 
       {/* ── 10. For Official Use Only (Approving Authority) ── */}
-      <div className="mt-4 py-1">
+      <div className="mt-2 py-0.5">
         <p className="font-bold uppercase">10.  For Official Use Only (Approving Authority)</p>
       </div>
       <SubField

@@ -71,14 +71,21 @@ export default async function PrintPage({ params }: { params: Promise<{ id: stri
     leaveAdvanceAmount: req.leave_advance_amount,
   };
 
+  const isApproved = req.status === "approved";
+
   return (
     <>
       <div className="no-print flex items-center justify-between gap-4 border-b border-slate-200 bg-white px-6 py-3">
         <Link href="/my-requests" className="text-sm text-slate-600 hover:text-slate-900">
           ← Back to My Requests
         </Link>
-        <PrintButton />
+        {isApproved && <PrintButton />}
       </div>
+      {!isApproved && (
+        <div className="no-print mx-6 mt-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          This request has not been fully approved yet. PDF download is only available for approved requests.
+        </div>
+      )}
       <LeavePrintView
         data={formData}
         totalLeaveDue={req.total_leave_due}

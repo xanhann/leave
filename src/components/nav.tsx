@@ -19,9 +19,14 @@ export function Nav({ user, role }: NavProps) {
 
         <nav className="flex items-center gap-5 text-sm">
           {role === "admin" ? (
-            <Link href="/admin" className="text-green-200 hover:text-white transition-colors">
-              Staff Directory
-            </Link>
+            <>
+              <Link href="/admin" className="text-green-200 hover:text-white transition-colors">
+                Dashboard
+              </Link>
+              <Link href="/admin/staff" className="text-green-200 hover:text-white transition-colors">
+                Staff Directory
+              </Link>
+            </>
           ) : role === "supervisor" ? (
             <Link href="/supervisor" className="text-green-200 hover:text-white transition-colors">
               Approval Queue
@@ -33,6 +38,9 @@ export function Nav({ user, role }: NavProps) {
           ) : (
             <>
               <Link href="/" className="text-green-200 hover:text-white transition-colors">
+                Dashboard
+              </Link>
+              <Link href="/new-request" className="text-green-200 hover:text-white transition-colors">
                 New Request
               </Link>
               <Link href="/my-requests" className="text-green-200 hover:text-white transition-colors">

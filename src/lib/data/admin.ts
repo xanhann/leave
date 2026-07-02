@@ -1,0 +1,67 @@
+import "server-only";
+import { createServerClient } from "@/lib/supabase/server-client";
+import type { WorkflowStatus } from "@/types/database";
+
+export type PendingItem = {
+  id: string;
+  staffName: string;
+  dateDeparture: string;
+  dateReturn: string;
+  daysRequired: number;
+  status: WorkflowStatus;
+  dateSubmitted: string;
+};
+
+export type AdminStats = {
+  totalStaff: number;
+  yearRequests: { status: string; count: number }[];
+  pendingPipeline: PendingItem[];
+};
+
+export async function getAdminStats(year: number): Promise<AdminStats> {
+  const supabase = createServerClient();
+
+  const [staffCount, yearRequestData, pendingData] = await Promise.all([
+    supabase.from("staff").select("id", { count: "exact", head: true }),
+    supabase
+      .from("leave_requests")
+      .select("status")
+      .gte("date_submitted", `${year}-01-01`)
+      .lte("date_submitted", `${year}-12-31`),
+    supabase
+      .from("leave_requests")
+      .select("id, staff_id, date_departure, date_return, days_required, status, date_submitted")
+      .in("status", ["pending_supervisor", "pending_branch_head"] as WorkflowStatus[])
+      .order("date_submitted", { ascending: true }),
+  ]);
+
+  const statusMap = new Map<string, number>();
+  for (const r of yearRequestData.data ?? []) {
+    statusMap.set(r.status, (statusMap.get(r.status) ?? 0) + 1);
+  }
+
+  const pendingItems = pendingData.data ?? [];
+  const staffIdSet = [
+    ...new Set(pendingItems.map((r) => r.staff_id).filter((id): id is string => id !== null)),
+  ];
+
+  let nameMap = new Map<string, string>();
+  if (staffIdSet.length > 0) {
+    const { data } = await supabase.from("staff").select("id, name").in("id", staffIdSet);
+    nameMap = new Map((data ?? []).map((s) => [s.id, s.name]));
+  }
+
+  return {
+    totalStaff: staffCount.count ?? 0,
+    yearRequests: Array.from(statusMap.entries()).map(([status, count]) => ({ status, count })),
+    pendingPipeline: pendingItems.map((r) => ({
+      id: r.id,
+      staffName: r.staff_id ? (nameMap.get(r.staff_id) ?? "Unknown") : "Unknown",
+      dateDeparture: r.date_departure,
+      dateReturn: r.date_return,
+      daysRequired: r.days_required,
+      status: r.status as WorkflowStatus,
+      dateSubmitted: r.date_submitted,
+    })),
+  };
+}
