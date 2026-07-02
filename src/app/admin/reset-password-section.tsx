@@ -1,16 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { resetStaffPassword } from "@/app/actions/admin";
 import { inputClasses } from "@/components/form-field";
 
 const DEFAULT_TEMP_PASSWORD = "P@ssw0rd123";
 
 interface Props {
   staffId: string;
+  // Passed as a prop from the server component so the client bundle never
+  // directly imports from the "use server" file (avoids bundler boundary issues).
+  action: (staffId: string, password: string) => Promise<{ success: boolean; error?: string }>;
 }
 
-export function ResetPasswordSection({ staffId }: Props) {
+export function ResetPasswordSection({ staffId, action }: Props) {
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState(DEFAULT_TEMP_PASSWORD);
   const [loading, setLoading] = useState(false);
@@ -22,7 +24,7 @@ export function ResetPasswordSection({ staffId }: Props) {
     setError(null);
     setSuccess(false);
 
-    const result = await resetStaffPassword(staffId, password);
+    const result = await action(staffId, password);
     setLoading(false);
 
     if (!result.success) {
