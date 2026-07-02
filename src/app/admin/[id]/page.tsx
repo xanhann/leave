@@ -41,7 +41,7 @@ export default async function EditStaffPage({ params }: { params: Promise<{ id: 
           <StaffForm
             allStaff={allStaff}
             initial={staffMember}
-            action={(input) => updateStaff(id, input)}
+            action={updateStaff.bind(null, id)}
             submitLabel="Save Changes"
           />
           <ResetPasswordSection staffId={id} action={resetStaffPassword} />
