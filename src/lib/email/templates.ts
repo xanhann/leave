@@ -18,7 +18,7 @@ function shell(content: string): string {
 <body style="margin:0;padding:0;background:#f8fafc;">
 <div style="max-width:600px;margin:32px auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">
   <div style="background:#0f172a;padding:24px 32px;">
-    <p style="margin:0;color:#94a3b8;font-family:Arial,sans-serif;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;">IS Audit</p>
+    <p style="margin:0;color:#94a3b8;font-family:Arial,sans-serif;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;">Audit Service</p>
     <h1 style="margin:4px 0 0;color:#ffffff;font-family:Arial,sans-serif;font-size:18px;font-weight:700;">Leave Application System</h1>
   </div>
   <div style="padding:32px;font-family:Arial,sans-serif;font-size:15px;color:#1e293b;line-height:1.6;">
@@ -26,7 +26,7 @@ function shell(content: string): string {
   </div>
   <div style="padding:16px 32px;background:#f8fafc;border-top:1px solid #e2e8f0;">
     <p style="margin:0;font-family:Arial,sans-serif;font-size:12px;color:#94a3b8;">
-      This is an automated message from the IS Audit Leave Application System.
+      This is an automated message from the Audit Service Leave Application System.
       Please do not reply to this email.
     </p>
   </div>

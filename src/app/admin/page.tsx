@@ -72,7 +72,7 @@ export default async function AdminDashboardPage() {
         <div className="flex items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
-            <p className="mt-1 text-sm text-slate-500">IS Audit · {year} overview</p>
+            <p className="mt-1 text-sm text-slate-500">Audit Service · {year} overview</p>
           </div>
           <div className="flex gap-3">
             <Link

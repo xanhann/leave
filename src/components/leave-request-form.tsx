@@ -8,6 +8,7 @@ import { calculateBalanceOfLeave, calculateTotalLeaveDue, toNumber } from "@/lib
 import { isWorkingDay, addWorkingDays } from "@/lib/working-days";
 import { FormField, inputClasses, readOnlyClasses } from "@/components/form-field";
 import { FormSection } from "@/components/form-section";
+import { SignatureText } from "@/components/signature-text";
 import { submitLeaveRequest } from "@/app/actions/leave-requests";
 
 interface LeaveRequestFormProps {
@@ -401,7 +402,7 @@ export function LeaveRequestForm({ staff, supervisors }: LeaveRequestFormProps) 
         <FormField
           label="Signature of Applicant"
           htmlFor="signature"
-          hint="Type your full name to sign this form."
+          hint="Type your full name — only your first name will appear on the signed form."
           required
         >
           <input
@@ -411,6 +412,14 @@ export function LeaveRequestForm({ staff, supervisors }: LeaveRequestFormProps) 
             onChange={(e) => updateField("signature", e.target.value)}
             required
           />
+          {formData.signature && (
+            <div className="rounded border border-slate-100 bg-slate-50 px-3 py-2">
+              <p className="mb-1 text-[10px] font-medium uppercase tracking-wide text-slate-400">Signature preview</p>
+              <div style={{ fontSize: "22px" }} className="text-slate-800">
+                <SignatureText name={formData.signature.split(" ")[0]} />
+              </div>
+            </div>
+          )}
         </FormField>
       </FormSection>
 

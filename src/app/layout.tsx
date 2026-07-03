@@ -22,7 +22,7 @@ const dancingScript = Dancing_Script({
 });
 
 export const metadata: Metadata = {
-  title: "Leave Application — IS Audit",
+  title: "Leave Application — Audit Service",
   description: "Apply for leave online.",
 };
 
