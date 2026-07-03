@@ -1,6 +1,6 @@
 import "server-only";
 import { createServerClient } from "@/lib/supabase/server-client";
-import type { LeaveRequestRow, LeaveRequestWithApplicant, StaffRow } from "@/types/database";
+import type { LeaveRequestRow, LeaveRequestWithApplicant, PreviousLeave, StaffRow } from "@/types/database";
 
 export async function getLeaveRequestsForStaff(staffId: string): Promise<LeaveRequestRow[]> {
   const supabase = createServerClient();
@@ -13,29 +13,62 @@ export async function getLeaveRequestsForStaff(staffId: string): Promise<LeaveRe
   return data ?? [];
 }
 
-// Attach applicant details to an already-fetched set of request rows.
+// Attach applicant details (including leave history) to a set of request rows.
 async function enrichWithApplicants(
   supabase: ReturnType<typeof createServerClient>,
   requests: LeaveRequestRow[]
 ): Promise<LeaveRequestWithApplicant[]> {
   if (requests.length === 0) return [];
-  const applicantIds = requests
-    .map((r) => r.staff_id)
-    .filter((id): id is string => id !== null);
-  const { data: staffData } = await supabase
-    .from("staff")
-    .select("id, name, rank, posting_branch")
-    .in("id", applicantIds);
-  const staffMap = new Map((staffData ?? []).map((s) => [s.id, s]));
-  return requests.map((req) => ({
-    ...req,
-    applicant: staffMap.get(req.staff_id!) ?? {
+
+  const applicantIds = [
+    ...new Set(requests.map((r) => r.staff_id).filter((id): id is string => id !== null)),
+  ];
+
+  const [staffResult, historyResult] = await Promise.all([
+    supabase
+      .from("staff")
+      .select("id, name, rank, posting_branch, annual_entitlement")
+      .in("id", applicantIds),
+    supabase
+      .from("leave_requests")
+      .select("id, staff_id, date_departure, date_return, days_approved, days_required")
+      .in("staff_id", applicantIds)
+      .eq("status", "approved")
+      .order("date_departure", { ascending: false }),
+  ]);
+
+  const staffMap = new Map((staffResult.data ?? []).map((s) => [s.id, s]));
+
+  const historyByStaff = new Map<string, PreviousLeave[]>();
+  for (const row of historyResult.data ?? []) {
+    if (!row.staff_id) continue;
+    const existing = historyByStaff.get(row.staff_id) ?? [];
+    existing.push({
+      id: row.id,
+      date_departure: row.date_departure,
+      date_return: row.date_return,
+      days_approved: row.days_approved,
+      days_required: row.days_required,
+    });
+    historyByStaff.set(row.staff_id, existing);
+  }
+
+  return requests.map((req) => {
+    const staff = staffMap.get(req.staff_id!) ?? {
       id: req.staff_id!,
       name: "Unknown",
       rank: "",
       posting_branch: "",
-    },
-  }));
+      annual_entitlement: 0,
+    };
+    return {
+      ...req,
+      applicant: {
+        ...staff,
+        previousApprovedLeave: historyByStaff.get(req.staff_id!) ?? [],
+      },
+    };
+  });
 }
 
 export async function getPendingForSupervisor(
@@ -94,22 +127,12 @@ export async function getLeaveRequestForPrint(
     .single();
   if (!applicant) return null;
 
-  // Supervisor and approving authority are pulled from the per-request
-  // selected IDs, not from the applicant's staff profile.
   const [supervisorResult, branchHeadResult] = await Promise.all([
     request.selected_supervisor_id
-      ? supabase
-          .from("staff")
-          .select("name, rank")
-          .eq("id", request.selected_supervisor_id)
-          .single()
+      ? supabase.from("staff").select("name, rank").eq("id", request.selected_supervisor_id).single()
       : Promise.resolve({ data: null }),
     request.selected_approving_authority_id
-      ? supabase
-          .from("staff")
-          .select("name, rank")
-          .eq("id", request.selected_approving_authority_id)
-          .single()
+      ? supabase.from("staff").select("name, rank").eq("id", request.selected_approving_authority_id).single()
       : Promise.resolve({ data: null }),
   ]);
 

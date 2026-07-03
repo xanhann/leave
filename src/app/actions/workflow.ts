@@ -67,11 +67,15 @@ async function verifyApplicantBranchHead(
 export async function approveBySupervisor(
   requestId: string,
   comments: string,
-  selectedApprovingAuthorityId: string
+  selectedApprovingAuthorityId: string,
+  recommendationDays: number
 ): Promise<WorkflowResult> {
   const me = await getCurrentStaff();
   if (!me || me.role !== "supervisor")
     return { success: false, error: "Not authorised." };
+
+  if (recommendationDays <= 0)
+    return { success: false, error: "Recommended number of days must be greater than zero." };
 
   // Safety: a supervisor cannot route a request to themselves.
   if (selectedApprovingAuthorityId === me.id)
@@ -93,6 +97,7 @@ export async function approveBySupervisor(
       supervisor_approval_status: "approved",
       supervisor_comments: comments || null,
       supervisor_approved_date: new Date().toISOString(),
+      recommendation_days: recommendationDays,
     })
     .eq("id", requestId)
     .eq("status", "pending_supervisor");

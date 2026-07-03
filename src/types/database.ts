@@ -39,12 +39,14 @@ export type LeaveRequestRow = {
   cell_phone: string;
   date_submitted: string;
   status: WorkflowStatus;
-  // Per-request routing: set at submission and at supervisor approval.
+  // Per-request routing
   selected_supervisor_id: string | null;
   selected_approving_authority_id: string | null;
   supervisor_approval_status: ApprovalStatus;
   supervisor_comments: string | null;
   supervisor_approved_date: string | null;
+  // Supervisor recommendation
+  recommendation_days: number | null;
   branch_head_approval_status: ApprovalStatus;
   branch_head_comments: string | null;
   branch_head_approved_date: string | null;
@@ -56,13 +58,25 @@ export type StaffWithBalance = StaffRow & {
   daysAlreadyTaken: number;
 };
 
-// Enriched type used in approval dashboards — includes the applicant's core details.
+// A single past approved leave request — used in leave history on approval cards.
+export type PreviousLeave = {
+  id: string;
+  date_departure: string;
+  date_return: string;
+  days_approved: number | null;
+  days_required: number;
+};
+
+// Enriched type used in approval dashboards — includes the applicant's core details
+// plus their leave history and entitlement for graphical display on approval cards.
 export type LeaveRequestWithApplicant = LeaveRequestRow & {
   applicant: {
     id: string;
     name: string;
     rank: string;
     posting_branch: string;
+    annual_entitlement: number;
+    previousApprovedLeave: PreviousLeave[];
   };
 };
 
@@ -105,6 +119,7 @@ export type Database = {
             | "supervisor_approval_status"
             | "supervisor_comments"
             | "supervisor_approved_date"
+            | "recommendation_days"
             | "branch_head_approval_status"
             | "branch_head_comments"
             | "branch_head_approved_date"

@@ -64,6 +64,7 @@ export default async function PrintPage({ params }: { params: Promise<{ id: stri
     supervisorName,
     supervisorRank,
     supervisorRecommendation: supervisorRecommendationText,
+    recommendationDays: req.recommendation_days,
     supervisorDate: req.supervisor_approved_date,
     branchHeadName,
     branchHeadRank,
