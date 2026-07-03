@@ -126,7 +126,8 @@ export async function resetStaffPassword(staffId: string, newPassword: string): 
   const admin = await requireAdmin();
   if (!admin) return { success: false, error: "Not authorised." };
 
-  if (newPassword.trim().length < 6) {
+  const trimmed = newPassword.trim();
+  if (trimmed.length < 6) {
     return { success: false, error: "Password must be at least 6 characters." };
   }
 
@@ -134,16 +135,45 @@ export async function resetStaffPassword(staffId: string, newPassword: string): 
 
   const { data: staffMember } = await db
     .from("staff")
-    .select("auth_user_id")
+    .select("auth_user_id, email")
     .eq("id", staffId)
     .single();
 
-  if (!staffMember?.auth_user_id) {
-    return { success: false, error: "No login account found for this staff member." };
+  if (!staffMember) return { success: false, error: "Staff member not found." };
+
+  let authUserId = staffMember.auth_user_id;
+
+  if (!authUserId) {
+    // No linked auth account — create one now using the staff email.
+    const email = staffMember.email?.trim().toLowerCase();
+    if (!email) {
+      return { success: false, error: "This staff member has no email address. Add one before setting a password." };
+    }
+
+    // Remove any orphaned auth user for this email before creating a new one.
+    const { data: userList } = await db.auth.admin.listUsers();
+    const orphan = userList?.users?.find((u) => u.email === email);
+    if (orphan) {
+      await db.auth.admin.deleteUser(orphan.id);
+    }
+
+    const { data: authData, error: createError } = await db.auth.admin.createUser({
+      email,
+      password: trimmed,
+      email_confirm: true,
+      user_metadata: { force_password_change: true },
+    });
+
+    if (createError) return { success: false, error: createError.message };
+
+    authUserId = authData.user.id;
+
+    await db.from("staff").update({ auth_user_id: authUserId, force_password_change: true }).eq("id", staffId);
+    return { success: true };
   }
 
-  const { error: authError } = await db.auth.admin.updateUserById(staffMember.auth_user_id, {
-    password: newPassword.trim(),
+  const { error: authError } = await db.auth.admin.updateUserById(authUserId, {
+    password: trimmed,
     user_metadata: { force_password_change: true },
   });
 
