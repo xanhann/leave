@@ -2,6 +2,7 @@ import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
 import { getLeaveRequestForPrint } from "@/lib/data/leave-requests";
+import { getStaffForUser } from "@/lib/data/staff";
 import { LeavePrintView, type OfficialSectionData } from "@/components/leave-print-view";
 import type { LeaveRequestFormData } from "@/types/leave";
 import { PrintButton } from "./print-button";
@@ -15,8 +16,15 @@ export default async function PrintPage({ params }: { params: Promise<{ id: stri
   const { data: { user } } = await authClient.auth.getUser();
   if (!user) redirect("/login");
 
-  const result = await getLeaveRequestForPrint(id);
+  const [result, me] = await Promise.all([
+    getLeaveRequestForPrint(id),
+    getStaffForUser(user.id),
+  ]);
   if (!result) notFound();
+
+  // Staff may only view their own requests; admins/supervisors/branch_heads may view any.
+  const isPrivileged = me?.role === "admin" || me?.role === "supervisor" || me?.role === "branch_head";
+  if (!isPrivileged && result.request.staff_id !== me?.id) notFound();
 
   const { request: req, applicant, supervisorName, supervisorRank, branchHeadName, branchHeadRank } = result;
 

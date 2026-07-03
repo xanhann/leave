@@ -22,12 +22,12 @@ export async function getAdminStats(year: number): Promise<AdminStats> {
   const supabase = createServerClient();
 
   const [staffCount, yearRequestData, pendingData] = await Promise.all([
-    supabase.from("staff").select("id", { count: "exact", head: true }),
+    supabase.from("staff").select("id", { count: "exact", head: true }).neq("role", "admin"),
     supabase
       .from("leave_requests")
       .select("status")
       .gte("date_submitted", `${year}-01-01`)
-      .lte("date_submitted", `${year}-12-31`),
+      .lt("date_submitted", `${year + 1}-01-01`),
     supabase
       .from("leave_requests")
       .select("id, staff_id, date_departure, date_return, days_required, status, date_submitted")

@@ -1,6 +1,7 @@
 "use server";
 
 import { createServerClient } from "@/lib/supabase/server-client";
+import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
 import { notifySupervisorNewRequest } from "@/lib/email/notifications";
 import type { LeaveRequestRow } from "@/types/database";
 
@@ -24,7 +25,20 @@ export type SubmitLeaveRequestResult =
 export async function submitLeaveRequest(
   input: SubmitLeaveRequestInput
 ): Promise<SubmitLeaveRequestResult> {
+  const authClient = await createAuthServerClient();
+  const { data: { user } } = await authClient.auth.getUser();
+  if (!user) return { success: false, error: "Not authenticated." };
+
   const supabase = createServerClient();
+
+  // Verify the caller owns the staff record they are submitting for.
+  const { data: callerStaff } = await supabase
+    .from("staff")
+    .select("id")
+    .eq("id", input.staffId)
+    .eq("auth_user_id", user.id)
+    .single();
+  if (!callerStaff) return { success: false, error: "Not authorised." };
 
   const { data, error } = await supabase
     .from("leave_requests")

@@ -96,7 +96,7 @@ export function LeavePrintView({ data, totalLeaveDue, balanceOfLeave, official }
     >
       {/* ── Header ── */}
       <div className="mb-3 text-center">
-        <h1 className="text-sm font-bold uppercase tracking-widest">Audit Service</h1>
+        <h1 className="text-sm font-bold uppercase tracking-widest">IS Audit</h1>
         <h2 className="text-xs font-bold uppercase tracking-widest">Leave Application Form</h2>
       </div>
 

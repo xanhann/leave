@@ -28,13 +28,23 @@ export function Nav({ user, role }: NavProps) {
               </Link>
             </>
           ) : role === "supervisor" ? (
-            <Link href="/supervisor" className="text-green-200 hover:text-white transition-colors">
-              Approval Queue
-            </Link>
+            <>
+              <Link href="/supervisor" className="text-green-200 hover:text-white transition-colors">
+                Approval Queue
+              </Link>
+              <Link href="/new-request" className="text-green-200 hover:text-white transition-colors">
+                New Request
+              </Link>
+            </>
           ) : role === "branch_head" ? (
-            <Link href="/branch-head" className="text-green-200 hover:text-white transition-colors">
-              Approval Queue
-            </Link>
+            <>
+              <Link href="/branch-head" className="text-green-200 hover:text-white transition-colors">
+                Approval Queue
+              </Link>
+              <Link href="/new-request" className="text-green-200 hover:text-white transition-colors">
+                New Request
+              </Link>
+            </>
           ) : (
             <>
               <Link href="/" className="text-green-200 hover:text-white transition-colors">

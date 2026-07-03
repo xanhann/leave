@@ -48,11 +48,13 @@ export async function getStaffForUser(authUserId: string): Promise<StaffWithBala
 
   if (error || !staff) return null;
 
+  const currentYear = new Date().getFullYear();
   const { data: approved } = await supabase
     .from("leave_requests")
     .select("days_approved, days_required")
     .eq("staff_id", staff.id)
-    .eq("status", "approved");
+    .eq("status", "approved")
+    .gte("date_departure", `${currentYear}-01-01`);
 
   const daysAlreadyTaken = (approved ?? []).reduce(
     (sum, row) => sum + (row.days_approved ?? row.days_required ?? 0),
@@ -65,9 +67,14 @@ export async function getStaffForUser(authUserId: string): Promise<StaffWithBala
 export async function getStaffList(): Promise<StaffWithBalance[]> {
   const supabase = createServerClient();
 
+  const currentYear = new Date().getFullYear();
   const [staffResult, approvedResult] = await Promise.all([
     supabase.from("staff").select("*").order("name"),
-    supabase.from("leave_requests").select("staff_id, days_approved, days_required").eq("status", "approved"),
+    supabase
+      .from("leave_requests")
+      .select("staff_id, days_approved, days_required")
+      .eq("status", "approved")
+      .gte("date_departure", `${currentYear}-01-01`),
   ]);
 
   if (staffResult.error) throw staffResult.error;

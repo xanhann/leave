@@ -13,7 +13,7 @@ export async function linkStaffRecord(
 ): Promise<LinkStaffResult> {
   const supabase = createServerClient();
 
-  const { count, error } = await supabase
+  const { data, error } = await supabase
     .from("staff")
     .update({ auth_user_id: authUserId })
     .eq("email", email)
@@ -24,7 +24,7 @@ export async function linkStaffRecord(
     return { success: false, error: "Database error: " + error.message };
   }
 
-  if (!count || count === 0) {
+  if (!data || data.length === 0) {
     // No matching staff row — clean up the orphaned auth user so they
     // can try again with the correct email.
     await supabase.auth.admin.deleteUser(authUserId);

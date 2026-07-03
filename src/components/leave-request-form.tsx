@@ -7,7 +7,6 @@ import { calculateBalanceOfLeave, calculateTotalLeaveDue, toNumber } from "@/lib
 import { isWorkingDay, addWorkingDays } from "@/lib/working-days";
 import { FormField, inputClasses, readOnlyClasses } from "@/components/form-field";
 import { FormSection } from "@/components/form-section";
-import { LeavePrintView } from "@/components/leave-print-view";
 import { submitLeaveRequest } from "@/app/actions/leave-requests";
 
 interface LeaveRequestFormProps {
@@ -118,39 +117,27 @@ export function LeaveRequestForm({ staff }: LeaveRequestFormProps) {
     setSubmitted(true);
   }
 
-  // Merge computed return date into formData for the print view.
-  const printData = useMemo(
-    () => ({ ...formData, dateOfReturn: computedDateOfReturn }),
-    [formData, computedDateOfReturn]
-  );
-
   if (submitted) {
     return (
       <div className="flex flex-col gap-6">
         <div className="rounded-md border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-800">
-          Leave request recorded and saved to the leave register. Review the form below, then print it or
-          save it as a PDF for your records.
+          Your leave request has been submitted and is pending supervisor approval. You can download
+          the approved form once it has been fully approved.
         </div>
-
-        <div className="no-print flex flex-wrap justify-end gap-3">
+        <div className="flex justify-end gap-3">
           <button
             type="button"
             onClick={() => setSubmitted(false)}
-            className="rounded-md border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-green focus:ring-offset-2"
+            className="rounded-md border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
           >
-            Back to Form
+            Submit Another
           </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="rounded-md bg-brand-dark px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-mid focus:outline-none focus:ring-2 focus:ring-brand-green focus:ring-offset-2"
+          <a
+            href="/my-requests"
+            className="rounded-md bg-brand-dark px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-mid"
           >
-            Print / Save as PDF
-          </button>
-        </div>
-
-        <div className="rounded-lg border border-slate-200 shadow-sm print:border-none print:shadow-none">
-          <LeavePrintView data={printData} totalLeaveDue={totalLeaveDue} balanceOfLeave={balanceOfLeave} />
+            View My Requests
+          </a>
         </div>
       </div>
     );

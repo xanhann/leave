@@ -124,7 +124,7 @@ export default async function MyRequestsPage() {
             </p>
           </div>
           <Link
-            href="/"
+            href="/new-request"
             className="rounded-md bg-brand-dark px-4 py-2 text-sm font-semibold text-white hover:bg-brand-mid"
           >
             + New Request
@@ -134,7 +134,7 @@ export default async function MyRequestsPage() {
         {requests.length === 0 ? (
           <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
             No leave requests yet.{" "}
-            <Link href="/" className="font-medium text-slate-700 underline">
+            <Link href="/new-request" className="font-medium text-slate-700 underline">
               Submit your first request.
             </Link>
           </div>

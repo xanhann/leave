@@ -39,6 +39,19 @@ function getFarmersDay(year: number): Date {
   return new Date(year, 11, 1 + daysToFriday);
 }
 
+// Approximate Eid al-Fitr and Eid al-Adha dates for Ghana.
+// These shift ~11 days earlier each year on the Gregorian calendar.
+// Update annually when the government announces official dates.
+const EID_DATES: Record<number, { eidAlFitr: string; eidAlAdha: string }> = {
+  2024: { eidAlFitr: "2024-04-10", eidAlAdha: "2024-06-17" },
+  2025: { eidAlFitr: "2025-03-31", eidAlAdha: "2025-06-07" },
+  2026: { eidAlFitr: "2026-03-20", eidAlAdha: "2026-05-27" },
+  2027: { eidAlFitr: "2027-03-09", eidAlAdha: "2027-05-17" },
+  2028: { eidAlFitr: "2028-02-26", eidAlAdha: "2028-05-05" },
+  2029: { eidAlFitr: "2029-02-14", eidAlAdha: "2029-04-24" },
+  2030: { eidAlFitr: "2030-02-03", eidAlAdha: "2030-04-13" },
+};
+
 const holidayCache = new Map<number, Set<string>>();
 
 function getHolidays(year: number): Set<string> {
@@ -63,6 +76,12 @@ function getHolidays(year: number): Set<string> {
     `${year}-12-25`, // Christmas Day
     `${year}-12-26`, // Boxing Day
   ]);
+
+  const eid = EID_DATES[year];
+  if (eid) {
+    holidays.add(eid.eidAlFitr); // Eid al-Fitr
+    holidays.add(eid.eidAlAdha); // Eid al-Adha
+  }
 
   holidayCache.set(year, holidays);
   return holidays;
