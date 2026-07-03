@@ -1,5 +1,23 @@
+"use client";
+
+import { useState, useEffect, useRef } from "react";
 import { LeaveRequestFormData } from "@/types/leave";
 
+// ── A4 printable dimensions ──────────────────────────────────────────────────
+// Paper: 297 × 210 mm; @page margins: 10 mm top/bottom, 12 mm left/right
+// Printable height = 277 mm; printable width = 186 mm
+const MM_TO_PX = 96 / 25.4; // CSS px per mm at 96 dpi
+const PRINT_H = Math.round(277 * MM_TO_PX); // ≈ 1047 px
+const PRINT_W = Math.round(186 * MM_TO_PX); // ≈ 703 px
+
+const BASE = 10.5; // base font size in px that every em ratio is relative to
+const LH = 1.35;   // line-height (unitless, same in measurement and print)
+
+// All size ratios are expressed relative to BASE so they scale uniformly.
+// Convert a pixel value designed at BASE to its em ratio.
+const em = (px: number) => `${(px / BASE).toFixed(4)}em`;
+
+// ── Types ────────────────────────────────────────────────────────────────────
 export interface OfficialSectionData {
   supervisorName?: string | null;
   supervisorRank?: string | null;
@@ -22,15 +40,14 @@ interface LeavePrintViewProps {
   official?: OfficialSectionData;
 }
 
+// ── Helpers ──────────────────────────────────────────────────────────────────
 function formatDate(value: string | null | undefined): string {
   if (!value) return "";
   const datePart = value.includes("T") ? value.split("T")[0] : value;
   const [year, month, day] = datePart.split("-").map(Number);
   if (!year || !month || !day) return value;
   return new Date(year, month - 1, day).toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
+    day: "2-digit", month: "long", year: "numeric",
   });
 }
 
@@ -38,14 +55,15 @@ function withUnit(value: string, unit: string): string {
   return value === "" ? "" : `${value} ${unit}`;
 }
 
+// ── Primitive form-row components (all sizes in em so they scale with root) ──
+
 function Row({ label, value, sig }: { label: string; value: string; sig?: boolean }) {
   return (
-    <div className="flex items-end gap-1.5 py-[2px]">
+    <div className="flex items-end" style={{ gap: em(6), paddingTop: em(2), paddingBottom: em(2) }}>
       <span className="shrink-0 whitespace-nowrap">{label}:</span>
       <span
-        className={`min-w-0 flex-1 border-b border-dotted border-black px-0.5 leading-tight ${
-          sig ? "font-cursive text-lg" : ""
-        }`}
+        className={`min-w-0 flex-1 border-b border-dotted border-black leading-tight${sig ? " font-cursive" : ""}`}
+        style={{ paddingLeft: em(2), paddingRight: em(2), fontSize: sig ? em(18) : undefined }}
       >
         {value || " "}
       </span>
@@ -54,12 +72,7 @@ function Row({ label, value, sig }: { label: string; value: string; sig?: boolea
 }
 
 function DualRow({
-  left,
-  right,
-  leftFlex = 2,
-  rightFlex = 1,
-  leftSig,
-  rightSig,
+  left, right, leftFlex = 2, rightFlex = 1, leftSig, rightSig,
 }: {
   left: { label: string; value: string };
   right: { label: string; value: string };
@@ -69,23 +82,21 @@ function DualRow({
   rightSig?: boolean;
 }) {
   return (
-    <div className="flex items-end gap-4 py-[2px]">
-      <div className="flex items-end gap-1.5" style={{ flex: leftFlex }}>
+    <div className="flex items-end" style={{ gap: em(16), paddingTop: em(2), paddingBottom: em(2) }}>
+      <div className="flex items-end" style={{ flex: leftFlex, gap: em(6) }}>
         <span className="shrink-0 whitespace-nowrap">{left.label}:</span>
         <span
-          className={`min-w-0 flex-1 border-b border-dotted border-black px-0.5 leading-tight ${
-            leftSig ? "font-cursive text-lg" : ""
-          }`}
+          className={`min-w-0 flex-1 border-b border-dotted border-black leading-tight${leftSig ? " font-cursive" : ""}`}
+          style={{ paddingLeft: em(2), paddingRight: em(2), fontSize: leftSig ? em(18) : undefined }}
         >
           {left.value || " "}
         </span>
       </div>
-      <div className="flex items-end gap-1.5" style={{ flex: rightFlex }}>
+      <div className="flex items-end" style={{ flex: rightFlex, gap: em(6) }}>
         <span className="shrink-0 whitespace-nowrap">{right.label}:</span>
         <span
-          className={`min-w-0 flex-1 border-b border-dotted border-black px-0.5 leading-tight ${
-            rightSig ? "font-cursive text-lg" : ""
-          }`}
+          className={`min-w-0 flex-1 border-b border-dotted border-black leading-tight${rightSig ? " font-cursive" : ""}`}
+          style={{ paddingLeft: em(2), paddingRight: em(2), fontSize: rightSig ? em(18) : undefined }}
         >
           {right.value || " "}
         </span>
@@ -96,12 +107,11 @@ function DualRow({
 
 function Sub({ label, value, sig }: { label: string; value: string; sig?: boolean }) {
   return (
-    <div className="flex items-end gap-1.5 py-[2px] pl-5">
+    <div className="flex items-end" style={{ gap: em(6), paddingTop: em(2), paddingBottom: em(2), paddingLeft: em(20) }}>
       <span className="shrink-0 whitespace-nowrap">{label}:</span>
       <span
-        className={`min-w-0 flex-1 border-b border-dotted border-black px-0.5 leading-tight ${
-          sig ? "font-cursive text-lg" : ""
-        }`}
+        className={`min-w-0 flex-1 border-b border-dotted border-black leading-tight${sig ? " font-cursive" : ""}`}
+        style={{ paddingLeft: em(2), paddingRight: em(2), fontSize: sig ? em(18) : undefined }}
       >
         {value || " "}
       </span>
@@ -109,29 +119,26 @@ function Sub({ label, value, sig }: { label: string; value: string; sig?: boolea
   );
 }
 
-export function LeavePrintView({ data, totalLeaveDue, balanceOfLeave, official }: LeavePrintViewProps) {
-  const recText = official?.supervisorRecommendation
-    ? official.recommendationDays != null
-      ? `${official.supervisorRecommendation} — ${official.recommendationDays} day(s)`
-      : official.supervisorRecommendation
-    : "";
+// ── 7 section blocks shared by both measurement div and visible form ──────────
+// gapClass is "" in the measurement div (print layout, no margins between blocks)
+// and "mt-3 print:mt-0" in the visible form (screen spacing only)
+interface FormBlocksProps {
+  data: LeaveRequestFormData;
+  totalLeaveDue: number;
+  balanceOfLeave: number;
+  official?: OfficialSectionData;
+  recText: string;
+  gapClass: string;
+}
 
+function FormBlocks({ data, totalLeaveDue, balanceOfLeave, official, recText, gapClass }: FormBlocksProps) {
   return (
-    /*
-     * In screen mode: 7 section blocks flow naturally with mt-3 spacing.
-     * In print mode: CSS makes this a full-page flex column with justify-between,
-     * distributing the 7 blocks evenly across the A4 page.
-     */
-    <div
-      id="leave-print-view"
-      className="mx-auto w-full max-w-[210mm] bg-white px-8 py-5 font-serif text-[10.5px] leading-[1.35] text-black print:max-w-none print:px-0 print:py-0"
-    >
-
+    <>
       {/* Block 1 — Header + Sections 1–3 */}
       <div>
-        <div className="mb-2 text-center">
-          <h1 className="text-[13px] font-bold uppercase tracking-widest">IS Audit</h1>
-          <h2 className="text-[11px] font-bold uppercase tracking-widest">Leave Application Form</h2>
+        <div className="text-center" style={{ marginBottom: em(8) }}>
+          <h1 className="font-bold uppercase tracking-widest" style={{ fontSize: em(13) }}>IS Audit</h1>
+          <h2 className="font-bold uppercase tracking-widest" style={{ fontSize: em(11) }}>Leave Application Form</h2>
         </div>
         <DualRow
           left={{ label: "1.  NAME", value: data.name }}
@@ -147,8 +154,8 @@ export function LeavePrintView({ data, totalLeaveDue, balanceOfLeave, official }
       </div>
 
       {/* Block 2 — Section 4: Leave Entitlement */}
-      <div className="mt-3 print:mt-0">
-        <div className="py-[2px]">
+      <div className={gapClass}>
+        <div style={{ paddingTop: em(2), paddingBottom: em(2) }}>
           <span className="font-semibold">4.  DETAILS OF LEAVE ENTITLEMENT:</span>
         </div>
         <Sub label="a)  Previous Year (if any approved)" value={withUnit(data.previousYearLeave, "day(s)")} />
@@ -159,14 +166,14 @@ export function LeavePrintView({ data, totalLeaveDue, balanceOfLeave, official }
       </div>
 
       {/* Block 3 — Section 5: Leave Period */}
-      <div className="mt-3 print:mt-0">
+      <div className={gapClass}>
         <Row label="5.  NUMBER OF DAYS REQUIRED" value={withUnit(data.daysRequired, "day(s)")} />
         <Sub label="a)  Date of Departure" value={formatDate(data.dateOfDeparture)} />
         <Sub label="b)  Date of Return" value={formatDate(data.dateOfReturn)} />
       </div>
 
-      {/* Block 4 — Sections 6–7: Address + Phone */}
-      <div className="mt-3 print:mt-0">
+      {/* Block 4 — Sections 6–7: Leave Address + Phone */}
+      <div className={gapClass}>
         <Row label="6.  LEAVE ADDRESS" value={data.leaveAddress} />
         <DualRow
           left={{ label: "7.  Phone No", value: data.phoneNo }}
@@ -176,7 +183,7 @@ export function LeavePrintView({ data, totalLeaveDue, balanceOfLeave, official }
       </div>
 
       {/* Block 5 — Section 8: Date + Applicant Signature */}
-      <div className="mt-3 print:mt-0">
+      <div className={gapClass}>
         <DualRow
           left={{ label: "8.  Date", value: formatDate(data.date) }}
           right={{ label: "Signature of Applicant", value: data.name }}
@@ -186,9 +193,9 @@ export function LeavePrintView({ data, totalLeaveDue, balanceOfLeave, official }
       </div>
 
       {/* Block 6 — Section 9: Immediate Supervisor */}
-      <div className="mt-3 print:mt-0">
-        <div className="py-[2px]">
-          <p className="font-bold uppercase text-[10px]">
+      <div className={gapClass}>
+        <div style={{ paddingTop: em(2), paddingBottom: em(2) }}>
+          <p className="font-bold uppercase" style={{ fontSize: em(10) }}>
             9.  Immediate Supervisor / Branch Head / Sectional Head / Team Leader
           </p>
         </div>
@@ -207,16 +214,21 @@ export function LeavePrintView({ data, totalLeaveDue, balanceOfLeave, official }
       </div>
 
       {/* Block 7 — Section 10: Approving Authority */}
-      <div className="mt-3 print:mt-0">
-        <div className="border-t-4 border-double border-black mb-2" />
-        <div className="py-[2px]">
-          <p className="font-bold uppercase text-[10px]">10.  For Official Use Only (Approving Authority)</p>
+      <div className={gapClass}>
+        {/* Double-rule separator — borderTopWidth in em so it scales too */}
+        <div
+          className="border-double border-black"
+          style={{ borderTopWidth: em(4), marginBottom: em(8) }}
+        />
+        <div style={{ paddingTop: em(2), paddingBottom: em(2) }}>
+          <p className="font-bold uppercase" style={{ fontSize: em(10) }}>
+            10.  For Official Use Only (Approving Authority)
+          </p>
         </div>
         <Sub
           label="a)  No. of Days Leave Approved"
           value={official?.daysApproved != null ? `${official.daysApproved} day(s)` : ""}
         />
-        {/* Feature 4: advance in days, not GH₵ */}
         <Sub
           label="b)  Amount of Leave Advance"
           value={official?.leaveAdvanceAmount != null ? `${official.leaveAdvanceAmount} day(s)` : ""}
@@ -233,7 +245,82 @@ export function LeavePrintView({ data, totalLeaveDue, balanceOfLeave, official }
           rightSig={!!official?.branchHeadName}
         />
       </div>
+    </>
+  );
+}
 
-    </div>
+// ── Main component ────────────────────────────────────────────────────────────
+export function LeavePrintView({ data, totalLeaveDue, balanceOfLeave, official }: LeavePrintViewProps) {
+  const measureRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+
+  const recText = official?.supervisorRecommendation
+    ? official.recommendationDays != null
+      ? `${official.supervisorRecommendation} — ${official.recommendationDays} day(s)`
+      : official.supervisorRecommendation
+    : "";
+
+  useEffect(() => {
+    const el = measureRef.current;
+    if (!el) return;
+    const h = el.scrollHeight;
+    if (h > 0) {
+      // Scale so content fills the full printable height.
+      // A tiny safety factor (0.97) absorbs sub-pixel rounding and ensures
+      // nothing overflows to a second page; justify-between absorbs the residual.
+      setScale((PRINT_H / h) * 0.97);
+    }
+  // Re-measure whenever the data changes (different requests have different content lengths).
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data.staffId, totalLeaveDue, balanceOfLeave, official?.daysApproved]);
+
+  const sharedProps = { data, totalLeaveDue, balanceOfLeave, official, recText };
+  const scaledFont = `${BASE * scale}px`;
+
+  return (
+    <>
+      {/*
+       * Hidden off-screen div that measures the content at BASE font size.
+       * Uses print-like layout: fixed width, flex column, no padding, no gaps.
+       * visibility:hidden keeps it rendered (so scrollHeight is accurate) but invisible.
+       */}
+      <div
+        ref={measureRef}
+        aria-hidden="true"
+        style={{
+          position: "fixed",
+          top: -99999,
+          left: 0,
+          width: `${PRINT_W}px`,
+          display: "flex",
+          flexDirection: "column",
+          fontSize: `${BASE}px`,
+          lineHeight: LH,
+          fontFamily: "Georgia, 'Times New Roman', serif",
+          visibility: "hidden",
+          pointerEvents: "none",
+        }}
+      >
+        <FormBlocks {...sharedProps} gapClass="" />
+      </div>
+
+      {/*
+       * Visible form — font-size is scaled dynamically.
+       * In screen mode: px-8 py-5 padding, max-w-[210mm] centred, blocks spaced by mt-3.
+       * In print mode: position:fixed full-page, padding stripped, justify-between
+       *   distributes the 7 blocks top-to-bottom with no blank space at the bottom.
+       */}
+      <div
+        id="leave-print-view"
+        className="mx-auto w-full max-w-[210mm] bg-white px-8 py-5 text-black print:max-w-none print:px-0 print:py-0"
+        style={{
+          fontFamily: "Georgia, 'Times New Roman', serif",
+          fontSize: scaledFont,
+          lineHeight: LH,
+        }}
+      >
+        <FormBlocks {...sharedProps} gapClass="mt-3 print:mt-0" />
+      </div>
+    </>
   );
 }
