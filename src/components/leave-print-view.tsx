@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useRef } from "react";
 import { LeaveRequestFormData } from "@/types/leave";
-import { SignatureText } from "./signature-text";
 
 // ── A4 printable dimensions ──────────────────────────────────────────────────
 // Paper: 297 × 210 mm; @page margins: 10 mm top/bottom, 12 mm left/right
@@ -63,10 +62,10 @@ function Row({ label, value, sig }: { label: string; value: string; sig?: boolea
     <div className="flex items-end" style={{ gap: em(6), paddingTop: em(2), paddingBottom: em(2) }}>
       <span className="shrink-0 whitespace-nowrap">{label}:</span>
       <span
-        className="min-w-0 flex-1 border-b border-dotted border-black leading-tight"
+        className={`min-w-0 flex-1 border-b border-dotted border-black leading-tight${sig ? " font-cursive" : ""}`}
         style={{ paddingLeft: em(2), paddingRight: em(2), fontSize: sig ? em(18) : undefined }}
       >
-        {sig ? <SignatureText name={value} /> : (value || " ")}
+        {value || " "}
       </span>
     </div>
   );
@@ -87,19 +86,19 @@ function DualRow({
       <div className="flex items-end" style={{ flex: leftFlex, gap: em(6) }}>
         <span className="shrink-0 whitespace-nowrap">{left.label}:</span>
         <span
-          className="min-w-0 flex-1 border-b border-dotted border-black leading-tight"
+          className={`min-w-0 flex-1 border-b border-dotted border-black leading-tight${leftSig ? " font-cursive" : ""}`}
           style={{ paddingLeft: em(2), paddingRight: em(2), fontSize: leftSig ? em(18) : undefined }}
         >
-          {leftSig ? <SignatureText name={left.value} /> : (left.value || " ")}
+          {left.value || " "}
         </span>
       </div>
       <div className="flex items-end" style={{ flex: rightFlex, gap: em(6) }}>
         <span className="shrink-0 whitespace-nowrap">{right.label}:</span>
         <span
-          className="min-w-0 flex-1 border-b border-dotted border-black leading-tight"
+          className={`min-w-0 flex-1 border-b border-dotted border-black leading-tight${rightSig ? " font-cursive" : ""}`}
           style={{ paddingLeft: em(2), paddingRight: em(2), fontSize: rightSig ? em(18) : undefined }}
         >
-          {rightSig ? <SignatureText name={right.value} /> : (right.value || " ")}
+          {right.value || " "}
         </span>
       </div>
     </div>
@@ -111,10 +110,10 @@ function Sub({ label, value, sig }: { label: string; value: string; sig?: boolea
     <div className="flex items-end" style={{ gap: em(6), paddingTop: em(2), paddingBottom: em(2), paddingLeft: em(20) }}>
       <span className="shrink-0 whitespace-nowrap">{label}:</span>
       <span
-        className="min-w-0 flex-1 border-b border-dotted border-black leading-tight"
+        className={`min-w-0 flex-1 border-b border-dotted border-black leading-tight${sig ? " font-cursive" : ""}`}
         style={{ paddingLeft: em(2), paddingRight: em(2), fontSize: sig ? em(18) : undefined }}
       >
-        {sig ? <SignatureText name={value} /> : (value || " ")}
+        {value || " "}
       </span>
     </div>
   );
