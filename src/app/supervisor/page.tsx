@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
 import { getStaffForUser, getApprovingAuthorities } from "@/lib/data/staff";
 import { getPendingForSupervisor } from "@/lib/data/leave-requests";
-import { getSupervisorStats, getTeamStaffBalances } from "@/lib/data/supervisor";
+import { getSupervisorStats, getTeamStaffBalances, getSupervisorAllRequests } from "@/lib/data/supervisor";
 import { SupervisorDashboard } from "./supervisor-dashboard";
 
 export const dynamic = "force-dynamic";
@@ -15,11 +15,12 @@ export default async function SupervisorPage() {
   const staff = await getStaffForUser(user.id);
   if (!staff || staff.role !== "supervisor") redirect("/");
 
-  const [requests, approvingAuthorities, stats, teamStaff] = await Promise.all([
+  const [requests, approvingAuthorities, stats, teamStaff, allRequests] = await Promise.all([
     getPendingForSupervisor(staff.id),
     getApprovingAuthorities(),
     getSupervisorStats(staff.id),
     getTeamStaffBalances(staff.id),
+    getSupervisorAllRequests(staff.id),
   ]);
 
   return (
@@ -33,6 +34,7 @@ export default async function SupervisorPage() {
         </header>
         <SupervisorDashboard
           requests={requests}
+          allRequests={allRequests}
           approvingAuthorities={approvingAuthorities}
           currentSupervisorId={staff.id}
           supervisorName={staff.name}

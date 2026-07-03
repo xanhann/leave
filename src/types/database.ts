@@ -36,7 +36,7 @@ export type LeaveRequestRow = {
   date_return: string;
   leave_address: string;
   phone_no: string | null;
-  cell_phone: string;
+  cell_phone: string | null;
   date_submitted: string;
   status: WorkflowStatus;
   // Per-request routing
@@ -125,6 +125,7 @@ export type Database = {
             | "branch_head_approved_date"
             | "days_approved"
             | "leave_advance_amount"
+            | "cell_phone"
           >
         > &
           Pick<
@@ -135,7 +136,6 @@ export type Database = {
             | "date_departure"
             | "date_return"
             | "leave_address"
-            | "cell_phone"
           >;
         Update: Partial<LeaveRequestRow>;
         Relationships: [];

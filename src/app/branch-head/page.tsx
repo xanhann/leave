@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
 import { getStaffForUser } from "@/lib/data/staff";
 import { getPendingForBranchHead } from "@/lib/data/leave-requests";
-import { getBranchHeadStats, getOrgStaffBalances } from "@/lib/data/branch-head";
+import { getBranchHeadStats, getOrgStaffBalances, getBranchHeadAllRequests } from "@/lib/data/branch-head";
 import { BranchHeadDashboard } from "./branch-head-dashboard";
 
 export const dynamic = "force-dynamic";
@@ -15,10 +15,11 @@ export default async function BranchHeadPage() {
   const staff = await getStaffForUser(user.id);
   if (!staff || staff.role !== "branch_head") redirect("/");
 
-  const [requests, stats, orgStaff] = await Promise.all([
+  const [requests, stats, orgStaff, allRequests] = await Promise.all([
     getPendingForBranchHead(staff.id),
     getBranchHeadStats(staff.id),
     getOrgStaffBalances(),
+    getBranchHeadAllRequests(staff.id),
   ]);
 
   return (
@@ -32,6 +33,7 @@ export default async function BranchHeadPage() {
         </header>
         <BranchHeadDashboard
           requests={requests}
+          allRequests={allRequests}
           stats={stats}
           orgStaff={orgStaff}
           branchHeadName={staff.name}

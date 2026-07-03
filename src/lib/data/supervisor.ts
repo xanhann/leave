@@ -2,6 +2,18 @@ import "server-only";
 import { createServerClient } from "@/lib/supabase/server-client";
 import type { StaffWithBalance } from "@/types/database";
 
+export type AllRequestSummary = {
+  id: string;
+  staffName: string;
+  staffRank: string;
+  postingBranch: string;
+  daysRequired: number;
+  dateDeparture: string;
+  dateReturn: string;
+  dateSubmitted: string;
+  status: string;
+};
+
 export type SupervisorStats = {
   teamSize: number;
   totalAllTime: number;
@@ -49,6 +61,28 @@ export async function getSupervisorStats(supervisorId: string): Promise<Supervis
     totalCurrentYear: currentYearResult.data?.length ?? 0,
     byStatus,
   };
+}
+
+export async function getSupervisorAllRequests(supervisorId: string): Promise<AllRequestSummary[]> {
+  const supabase = createServerClient();
+  const { data } = await supabase
+    .from("leave_requests")
+    .select("id, status, days_required, date_departure, date_return, date_submitted, staff:staff_id(name, rank, posting_branch)")
+    .eq("selected_supervisor_id", supervisorId)
+    .order("date_submitted", { ascending: false });
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (data ?? []).map((r: any) => ({
+    id: r.id,
+    staffName: r.staff?.name ?? "Unknown",
+    staffRank: r.staff?.rank ?? "",
+    postingBranch: r.staff?.posting_branch ?? "",
+    daysRequired: r.days_required,
+    dateDeparture: r.date_departure,
+    dateReturn: r.date_return,
+    dateSubmitted: r.date_submitted,
+    status: r.status,
+  }));
 }
 
 export async function getTeamStaffBalances(supervisorId: string): Promise<StaffWithBalance[]> {

@@ -43,7 +43,7 @@ export default async function PrintPage({ params }: { params: Promise<{ id: stri
     dateOfReturn: req.date_return,
     leaveAddress: req.leave_address,
     phoneNo: req.phone_no ?? "",
-    cellPhone: req.cell_phone,
+    cellPhone: req.cell_phone ?? "",
     date: req.date_submitted.split("T")[0],
     signature: "",
   };

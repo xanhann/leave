@@ -364,24 +364,24 @@ export function LeaveRequestForm({ staff, supervisors }: LeaveRequestFormProps) 
 
         <div />
 
-        <FormField label="Phone No." htmlFor="phoneNo">
+        <FormField label="Phone No." htmlFor="phoneNo" required>
           <input
             id="phoneNo"
             type="tel"
             className={inputClasses}
             value={formData.phoneNo}
             onChange={(e) => updateField("phoneNo", e.target.value)}
+            required
           />
         </FormField>
 
-        <FormField label="Cell Phone" htmlFor="cellPhone" required>
+        <FormField label="Cell Phone" htmlFor="cellPhone" hint="Optional">
           <input
             id="cellPhone"
             type="tel"
             className={inputClasses}
             value={formData.cellPhone}
             onChange={(e) => updateField("cellPhone", e.target.value)}
-            required
           />
         </FormField>
       </FormSection>

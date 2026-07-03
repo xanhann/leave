@@ -56,7 +56,7 @@ export async function submitLeaveRequest(
       date_return: input.dateReturn,
       leave_address: input.leaveAddress,
       phone_no: input.phoneNo || null,
-      cell_phone: input.cellPhone,
+      cell_phone: input.cellPhone || null,
       status: "pending_supervisor" as const,
     })
     .select()
