@@ -1,11 +1,17 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { StaffBasic } from "@/lib/data/staff";
 import type { StaffRole } from "@/types/database";
 import type { StaffFormInput } from "@/app/actions/admin";
 import { FormField, inputClasses } from "@/components/form-field";
+
+function rankToRole(rank: string): StaffRole {
+  if (rank === "Director") return "supervisor";
+  if (rank === "AAG" || rank === "DAG") return "branch_head";
+  return "staff";
+}
 
 const RANKS = [
   "Assistant Auditor",
@@ -42,6 +48,18 @@ export function StaffForm({ allStaff, initial, action, submitLabel, showPassword
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successName, setSuccessName] = useState<string | null>(null);
+
+  // Controlled rank + role so we can auto-suggest role from rank.
+  const [rankValue, setRankValue] = useState(initial?.rank ?? "");
+  const [roleValue, setRoleValue] = useState<StaffRole>(initial?.role ?? "staff");
+
+  // When the Add form resets (formKey bumps), reset controlled fields too.
+  useEffect(() => {
+    if (formKey > 0) {
+      setRankValue("");
+      setRoleValue("staff");
+    }
+  }, [formKey]);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -106,7 +124,14 @@ export function StaffForm({ allStaff, initial, action, submitLabel, showPassword
             id="rank"
             name="rank"
             className={inputClasses}
-            defaultValue={initial?.rank ?? ""}
+            value={rankValue}
+            onChange={(e) => {
+              setRankValue(e.target.value);
+              // Auto-suggest role, but only for non-admin accounts.
+              if (roleValue !== "admin") {
+                setRoleValue(rankToRole(e.target.value));
+              }
+            }}
             required
           >
             <option value="" disabled>Select rank</option>
@@ -138,12 +163,13 @@ export function StaffForm({ allStaff, initial, action, submitLabel, showPassword
           />
         </FormField>
 
-        <FormField label="Role" htmlFor="role" required>
+        <FormField label="Role" htmlFor="role" required hint="Auto-set from rank — override if needed">
           <select
             id="role"
             name="role"
             className={inputClasses}
-            defaultValue={initial?.role ?? "staff"}
+            value={roleValue}
+            onChange={(e) => setRoleValue(e.target.value as StaffRole)}
             required
           >
             {ROLES.map((r) => (
