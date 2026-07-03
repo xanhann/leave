@@ -4,6 +4,7 @@ import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
 import { getStaffForUser, getStaffWithOfficials } from "@/lib/data/staff";
 import type { StaffRole } from "@/types/database";
 import { DeleteStaffButton } from "../delete-staff-button";
+import { StaffImportActions } from "../staff-import-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -34,19 +35,22 @@ export default async function StaffDirectoryPage() {
   return (
     <main className="flex-1 bg-brand-light py-10">
       <div className="mx-auto w-full max-w-5xl px-4">
-        <header className="mb-8 flex items-center justify-between">
+        <header className="mb-8 flex items-center justify-between gap-4 flex-wrap">
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Staff Directory</h1>
             <p className="mt-1 text-sm text-slate-600">
               {staff.length} staff record{staff.length === 1 ? "" : "s"}
             </p>
           </div>
-          <Link
-            href="/admin/new"
-            className="rounded-md bg-brand-dark px-4 py-2 text-sm font-semibold text-white hover:bg-brand-mid"
-          >
-            + Add Staff Member
-          </Link>
+          <div className="flex items-center gap-3 flex-wrap">
+            <StaffImportActions />
+            <Link
+              href="/admin/new"
+              className="rounded-md bg-brand-dark px-4 py-2 text-sm font-semibold text-white hover:bg-brand-mid"
+            >
+              + Add Staff Member
+            </Link>
+          </div>
         </header>
 
         <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">

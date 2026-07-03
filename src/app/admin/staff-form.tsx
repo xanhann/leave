@@ -6,12 +6,7 @@ import type { StaffBasic } from "@/lib/data/staff";
 import type { StaffRole } from "@/types/database";
 import type { StaffFormInput } from "@/app/actions/admin";
 import { FormField, inputClasses } from "@/components/form-field";
-
-function rankToRole(rank: string): StaffRole {
-  if (rank === "Director") return "supervisor";
-  if (rank === "AAG" || rank === "DAG") return "branch_head";
-  return "staff";
-}
+import { rankToRole } from "@/lib/rank-to-role";
 
 const RANKS = [
   "Assistant Auditor",

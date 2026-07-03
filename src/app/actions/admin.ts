@@ -201,3 +201,14 @@ export async function updateStaff(id: string, input: StaffFormInput): Promise<Ad
   }
   return { success: true };
 }
+
+export async function checkExistingEmails(emails: string[]): Promise<string[]> {
+  const admin = await requireAdmin();
+  if (!admin) return [];
+  if (emails.length === 0) return [];
+
+  const normalized = emails.map((e) => e.trim().toLowerCase());
+  const db = createServerClient();
+  const { data } = await db.from("staff").select("email").in("email", normalized);
+  return (data ?? []).map((r) => r.email).filter((e): e is string => e !== null);
+}
