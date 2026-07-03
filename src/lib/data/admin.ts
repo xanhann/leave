@@ -10,6 +10,9 @@ export type PendingItem = {
   daysRequired: number;
   status: WorkflowStatus;
   dateSubmitted: string;
+  // True when the selected supervisor/authority was deleted (ON DELETE SET NULL)
+  // and the request is now effectively unrouted.
+  isOrphaned: boolean;
 };
 
 export type AdminStats = {
@@ -22,7 +25,10 @@ export async function getAdminStats(year: number): Promise<AdminStats> {
   const supabase = createServerClient();
 
   const [staffCount, yearRequestData, pendingData] = await Promise.all([
-    supabase.from("staff").select("id", { count: "exact", head: true }).neq("role", "admin"),
+    supabase
+      .from("staff")
+      .select("id", { count: "exact", head: true })
+      .neq("role", "admin"),
     supabase
       .from("leave_requests")
       .select("status")
@@ -30,7 +36,9 @@ export async function getAdminStats(year: number): Promise<AdminStats> {
       .lt("date_submitted", `${year + 1}-01-01`),
     supabase
       .from("leave_requests")
-      .select("id, staff_id, date_departure, date_return, days_required, status, date_submitted")
+      .select(
+        "id, staff_id, date_departure, date_return, days_required, status, date_submitted, selected_supervisor_id, selected_approving_authority_id"
+      )
       .in("status", ["pending_supervisor", "pending_branch_head"] as WorkflowStatus[])
       .order("date_submitted", { ascending: true }),
   ]);
@@ -42,26 +50,40 @@ export async function getAdminStats(year: number): Promise<AdminStats> {
 
   const pendingItems = pendingData.data ?? [];
   const staffIdSet = [
-    ...new Set(pendingItems.map((r) => r.staff_id).filter((id): id is string => id !== null)),
+    ...new Set(
+      pendingItems.map((r) => r.staff_id).filter((id): id is string => id !== null)
+    ),
   ];
 
   let nameMap = new Map<string, string>();
   if (staffIdSet.length > 0) {
-    const { data } = await supabase.from("staff").select("id, name").in("id", staffIdSet);
+    const { data } = await supabase
+      .from("staff")
+      .select("id, name")
+      .in("id", staffIdSet);
     nameMap = new Map((data ?? []).map((s) => [s.id, s.name]));
   }
 
   return {
     totalStaff: staffCount.count ?? 0,
-    yearRequests: Array.from(statusMap.entries()).map(([status, count]) => ({ status, count })),
-    pendingPipeline: pendingItems.map((r) => ({
-      id: r.id,
-      staffName: r.staff_id ? (nameMap.get(r.staff_id) ?? "Unknown") : "Unknown",
-      dateDeparture: r.date_departure,
-      dateReturn: r.date_return,
-      daysRequired: r.days_required,
-      status: r.status as WorkflowStatus,
-      dateSubmitted: r.date_submitted,
+    yearRequests: Array.from(statusMap.entries()).map(([status, count]) => ({
+      status,
+      count,
     })),
+    pendingPipeline: pendingItems.map((r) => {
+      const isOrphaned =
+        (r.status === "pending_supervisor" && r.selected_supervisor_id === null) ||
+        (r.status === "pending_branch_head" && r.selected_approving_authority_id === null);
+      return {
+        id: r.id,
+        staffName: r.staff_id ? (nameMap.get(r.staff_id) ?? "Unknown") : "Unknown",
+        dateDeparture: r.date_departure,
+        dateReturn: r.date_return,
+        daysRequired: r.days_required,
+        status: r.status as WorkflowStatus,
+        dateSubmitted: r.date_submitted,
+        isOrphaned,
+      };
+    }),
   };
 }

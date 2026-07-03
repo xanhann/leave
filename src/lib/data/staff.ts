@@ -2,6 +2,8 @@ import "server-only";
 import { createServerClient } from "@/lib/supabase/server-client";
 import type { StaffRole, StaffRow, StaffWithBalance } from "@/types/database";
 
+export type StaffOption = { id: string; name: string; rank: string };
+
 // Lightweight staff record used in admin dropdowns and the staff directory.
 export type StaffBasic = Pick<StaffRow, "id" | "name" | "rank" | "posting_branch" | "role" | "email" | "supervisor_id" | "approving_authority_id" | "annual_entitlement" | "basic_annual_pay" | "salary_range">;
 
@@ -29,6 +31,28 @@ export async function getStaffWithOfficials(): Promise<StaffWithOfficials[]> {
     supervisorName: s.supervisor_id ? (nameById.get(s.supervisor_id) ?? null) : null,
     approvingAuthorityName: s.approving_authority_id ? (nameById.get(s.approving_authority_id) ?? null) : null,
   }));
+}
+
+export async function getSupervisors(): Promise<StaffOption[]> {
+  const supabase = createServerClient();
+  const { data, error } = await supabase
+    .from("staff")
+    .select("id, name, rank")
+    .eq("role", "supervisor")
+    .order("name");
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function getApprovingAuthorities(): Promise<StaffOption[]> {
+  const supabase = createServerClient();
+  const { data, error } = await supabase
+    .from("staff")
+    .select("id, name, rank")
+    .eq("role", "branch_head")
+    .order("name");
+  if (error) throw error;
+  return data ?? [];
 }
 
 export async function getStaffRole(authUserId: string): Promise<StaffRole | null> {

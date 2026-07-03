@@ -12,7 +12,8 @@ import {
 // never blocks or rolls back the workflow action that triggered it.
 
 export async function notifySupervisorNewRequest(
-  staffId: string,
+  supervisorId: string,
+  applicantName: string,
   daysRequired: number,
   dateDeparture: string,
   dateReturn: string
@@ -20,22 +21,15 @@ export async function notifySupervisorNewRequest(
   if (!resend) return;
   try {
     const db = createServerClient();
-    const { data: staff } = await db
-      .from("staff")
-      .select("name, supervisor_id")
-      .eq("id", staffId)
-      .single();
-    if (!staff?.supervisor_id) return;
-
     const { data: supervisor } = await db
       .from("staff")
       .select("name, email")
-      .eq("id", staff.supervisor_id)
+      .eq("id", supervisorId)
       .single();
     if (!supervisor?.email) return;
 
     const { subject, html } = newRequestEmail({
-      applicantName: staff.name,
+      applicantName,
       daysRequired,
       dateDeparture,
       dateReturn,
@@ -58,32 +52,32 @@ export async function notifyBranchHeadPendingApproval(requestId: string): Promis
   if (!resend) return;
   try {
     const db = createServerClient();
+
+    // Fetch the request — the selected approving authority and supervisor
+    // are stored directly on the request record.
     const { data: req } = await db
       .from("leave_requests")
-      .select("staff_id, days_required, date_departure, date_return, supervisor_comments")
+      .select(
+        "staff_id, days_required, date_departure, date_return, supervisor_comments, selected_approving_authority_id, selected_supervisor_id"
+      )
       .eq("id", requestId)
       .single();
-    if (!req) return;
+    if (!req?.selected_approving_authority_id) return;
 
-    if (!req.staff_id) return;
-    const staffResult = await db
-      .from("staff")
-      .select("name, approving_authority_id, supervisor_id")
-      .eq("id", req.staff_id)
-      .single();
-    const staff = staffResult.data;
-    if (!staff?.approving_authority_id) return;
-
-    const [branchHeadResult, supervisorNameResult] = await Promise.all([
-      db.from("staff").select("name, email").eq("id", staff.approving_authority_id).single(),
-      staff.supervisor_id
-        ? db.from("staff").select("name").eq("id", staff.supervisor_id).single()
+    const [applicantResult, branchHeadResult, supervisorNameResult] = await Promise.all([
+      req.staff_id
+        ? db.from("staff").select("name").eq("id", req.staff_id).single()
+        : Promise.resolve({ data: null }),
+      db.from("staff").select("name, email").eq("id", req.selected_approving_authority_id).single(),
+      req.selected_supervisor_id
+        ? db.from("staff").select("name").eq("id", req.selected_supervisor_id).single()
         : Promise.resolve({ data: null }),
     ]);
+
     if (!branchHeadResult.data?.email) return;
 
     const { subject, html } = supervisorApprovedEmail({
-      applicantName: staff.name,
+      applicantName: applicantResult.data?.name ?? "Unknown",
       daysRequired: req.days_required,
       dateDeparture: req.date_departure,
       dateReturn: req.date_return,

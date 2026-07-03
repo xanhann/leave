@@ -7,6 +7,7 @@ import type { LeaveRequestRow } from "@/types/database";
 
 export interface SubmitLeaveRequestInput {
   staffId: string;
+  selectedSupervisorId: string;
   previousYearApproved: number;
   currentYearEntitlement: number;
   daysAlreadyTaken: number;
@@ -26,7 +27,9 @@ export async function submitLeaveRequest(
   input: SubmitLeaveRequestInput
 ): Promise<SubmitLeaveRequestResult> {
   const authClient = await createAuthServerClient();
-  const { data: { user } } = await authClient.auth.getUser();
+  const {
+    data: { user },
+  } = await authClient.auth.getUser();
   if (!user) return { success: false, error: "Not authenticated." };
 
   const supabase = createServerClient();
@@ -34,7 +37,7 @@ export async function submitLeaveRequest(
   // Verify the caller owns the staff record they are submitting for.
   const { data: callerStaff } = await supabase
     .from("staff")
-    .select("id")
+    .select("id, name")
     .eq("id", input.staffId)
     .eq("auth_user_id", user.id)
     .single();
@@ -44,6 +47,7 @@ export async function submitLeaveRequest(
     .from("leave_requests")
     .insert({
       staff_id: input.staffId,
+      selected_supervisor_id: input.selectedSupervisorId,
       previous_year_approved: input.previousYearApproved,
       current_year_entitlement: input.currentYearEntitlement,
       days_already_taken: input.daysAlreadyTaken,
@@ -63,7 +67,8 @@ export async function submitLeaveRequest(
   }
 
   await notifySupervisorNewRequest(
-    input.staffId,
+    input.selectedSupervisorId,
+    callerStaff.name,
     input.daysRequired,
     input.dateDeparture,
     input.dateReturn

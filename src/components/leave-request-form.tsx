@@ -3,6 +3,7 @@
 import { FormEvent, useMemo, useState } from "react";
 import { LeaveRequestFormData } from "@/types/leave";
 import type { StaffWithBalance } from "@/types/database";
+import type { StaffOption } from "@/lib/data/staff";
 import { calculateBalanceOfLeave, calculateTotalLeaveDue, toNumber } from "@/lib/leave-calculations";
 import { isWorkingDay, addWorkingDays } from "@/lib/working-days";
 import { FormField, inputClasses, readOnlyClasses } from "@/components/form-field";
@@ -11,6 +12,7 @@ import { submitLeaveRequest } from "@/app/actions/leave-requests";
 
 interface LeaveRequestFormProps {
   staff: StaffWithBalance;
+  supervisors: StaffOption[];
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -37,11 +39,16 @@ function initialFormData(staff: StaffWithBalance): LeaveRequestFormData {
   };
 }
 
-export function LeaveRequestForm({ staff }: LeaveRequestFormProps) {
+export function LeaveRequestForm({ staff, supervisors }: LeaveRequestFormProps) {
   const [formData, setFormData] = useState<LeaveRequestFormData>(() => initialFormData(staff));
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+
+  // Auto-assign the single supervisor; otherwise require selection.
+  const [selectedSupervisorId, setSelectedSupervisorId] = useState<string>(
+    () => (supervisors.length === 1 ? supervisors[0].id : "")
+  );
 
   const totalLeaveDue = useMemo(
     () => calculateTotalLeaveDue(formData.previousYearLeave, formData.currentYearLeave),
@@ -56,7 +63,6 @@ export function LeaveRequestForm({ staff }: LeaveRequestFormProps) {
   const daysRequiredNumber = Number(formData.daysRequired) || 0;
   const exceedsBalance = formData.daysRequired !== "" && daysRequiredNumber > balanceOfLeave;
 
-  // Warn if the chosen departure date is not a working day.
   const departureDayWarning = useMemo(() => {
     if (!formData.dateOfDeparture) return null;
     if (!isWorkingDay(formData.dateOfDeparture)) {
@@ -65,7 +71,6 @@ export function LeaveRequestForm({ staff }: LeaveRequestFormProps) {
     return null;
   }, [formData.dateOfDeparture]);
 
-  // Auto-calculate Date of Return from departure date + working days required.
   const computedDateOfReturn = useMemo(() => {
     const days = Number(formData.daysRequired);
     if (!formData.dateOfDeparture || !days || days <= 0) return "";
@@ -73,7 +78,10 @@ export function LeaveRequestForm({ staff }: LeaveRequestFormProps) {
     return addWorkingDays(formData.dateOfDeparture, days);
   }, [formData.dateOfDeparture, formData.daysRequired]);
 
-  function updateField<K extends keyof LeaveRequestFormData>(field: K, value: LeaveRequestFormData[K]) {
+  function updateField<K extends keyof LeaveRequestFormData>(
+    field: K,
+    value: LeaveRequestFormData[K]
+  ) {
     setSubmitError(null);
     setSubmitted(false);
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -81,6 +89,18 @@ export function LeaveRequestForm({ staff }: LeaveRequestFormProps) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (supervisors.length === 0) {
+      setSubmitError(
+        "No supervisor is available in the system. Please ask your administrator to add a Director before submitting a leave request."
+      );
+      return;
+    }
+
+    if (!selectedSupervisorId) {
+      setSubmitError("Please select your Immediate Supervisor before submitting.");
+      return;
+    }
 
     if (departureDayWarning) {
       setSubmitError("Please select a valid working day as your departure date.");
@@ -96,6 +116,7 @@ export function LeaveRequestForm({ staff }: LeaveRequestFormProps) {
 
     const result = await submitLeaveRequest({
       staffId: formData.staffId,
+      selectedSupervisorId,
       previousYearApproved: toNumber(formData.previousYearLeave),
       currentYearEntitlement: toNumber(formData.currentYearLeave),
       daysAlreadyTaken: toNumber(formData.daysAlreadyTaken),
@@ -154,7 +175,13 @@ export function LeaveRequestForm({ staff }: LeaveRequestFormProps) {
         </FormField>
 
         <FormField label="Posting/Branch" htmlFor="postingBranch" required>
-          <input id="postingBranch" className={inputClasses} value={formData.postingBranch} readOnly required />
+          <input
+            id="postingBranch"
+            className={inputClasses}
+            value={formData.postingBranch}
+            readOnly
+            required
+          />
         </FormField>
 
         <FormField label="Rank" htmlFor="rank" required>
@@ -174,6 +201,42 @@ export function LeaveRequestForm({ staff }: LeaveRequestFormProps) {
         <FormField label="Salary Range" htmlFor="salaryRange">
           <input id="salaryRange" className={inputClasses} value={formData.salaryRange} readOnly />
         </FormField>
+      </FormSection>
+
+      {/* ── Supervisor selection ── */}
+      <FormSection
+        title="Immediate Supervisor"
+        description="Select the Director who will review and forward your request."
+      >
+        {supervisors.length === 0 ? (
+          <div className="col-span-2 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            No Director is currently available in the system. Contact your administrator before
+            submitting a leave request.
+          </div>
+        ) : supervisors.length === 1 ? (
+          <div className="col-span-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+            <span className="font-medium">{supervisors[0].name}</span>
+            <span className="ml-2 text-slate-500">({supervisors[0].rank})</span>
+            <span className="ml-2 text-xs text-slate-400">Auto-assigned — only one Director in the system</span>
+          </div>
+        ) : (
+          <FormField label="Immediate Supervisor" htmlFor="supervisorSelect" required>
+            <select
+              id="supervisorSelect"
+              className={inputClasses}
+              value={selectedSupervisorId}
+              onChange={(e) => setSelectedSupervisorId(e.target.value)}
+              required
+            >
+              <option value="" disabled>— Select a Director —</option>
+              {supervisors.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name} ({s.rank})
+                </option>
+              ))}
+            </select>
+          </FormField>
+        )}
       </FormSection>
 
       <FormSection
@@ -218,7 +281,11 @@ export function LeaveRequestForm({ staff }: LeaveRequestFormProps) {
           </div>
         </FormField>
 
-        <FormField label="Balance of Leave" htmlFor="balanceOfLeave" hint="Total leave due − days already taken">
+        <FormField
+          label="Balance of Leave"
+          htmlFor="balanceOfLeave"
+          hint="Total leave due − days already taken"
+        >
           <div id="balanceOfLeave" className={readOnlyClasses}>
             {balanceOfLeave} day{balanceOfLeave === 1 ? "" : "s"}
           </div>
@@ -239,7 +306,8 @@ export function LeaveRequestForm({ staff }: LeaveRequestFormProps) {
           />
           {exceedsBalance && (
             <p className="mt-1.5 text-sm font-medium text-red-600">
-              This exceeds your balance of leave ({balanceOfLeave} day{balanceOfLeave === 1 ? "" : "s"} available).
+              This exceeds your balance of leave ({balanceOfLeave} day
+              {balanceOfLeave === 1 ? "" : "s"} available).
             </p>
           )}
         </FormField>
@@ -266,18 +334,18 @@ export function LeaveRequestForm({ staff }: LeaveRequestFormProps) {
           htmlFor="dateOfReturn"
           hint="Auto-calculated from departure date and working days"
         >
-          <div
-            id="dateOfReturn"
-            className={readOnlyClasses}
-          >
-            {computedDateOfReturn
-              ? new Date(computedDateOfReturn + "T00:00:00").toLocaleDateString("en-GB", {
-                  day: "2-digit",
-                  month: "short",
-                  year: "numeric",
-                })
-              : <span className="text-slate-400 italic">Awaiting departure date &amp; days required</span>
-            }
+          <div id="dateOfReturn" className={readOnlyClasses}>
+            {computedDateOfReturn ? (
+              new Date(computedDateOfReturn + "T00:00:00").toLocaleDateString("en-GB", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+              })
+            ) : (
+              <span className="text-slate-400 italic">
+                Awaiting departure date &amp; days required
+              </span>
+            )}
           </div>
         </FormField>
       </FormSection>
@@ -348,8 +416,8 @@ export function LeaveRequestForm({ staff }: LeaveRequestFormProps) {
 
       {exceedsBalance && (
         <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          The number of days requested exceeds your available leave balance. You may still submit, but it
-          will need to be reviewed before approval.
+          The number of days requested exceeds your available leave balance. You may still submit,
+          but it will need to be reviewed before approval.
         </div>
       )}
 
@@ -362,7 +430,7 @@ export function LeaveRequestForm({ staff }: LeaveRequestFormProps) {
       <div className="flex justify-end">
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || supervisors.length === 0}
           className="rounded-md bg-brand-dark px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-mid focus:outline-none focus:ring-2 focus:ring-brand-green focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting ? "Submitting…" : "Submit Leave Request"}

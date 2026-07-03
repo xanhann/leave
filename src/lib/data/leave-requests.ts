@@ -1,6 +1,6 @@
 import "server-only";
 import { createServerClient } from "@/lib/supabase/server-client";
-import type { LeaveRequestRow, LeaveRequestWithApplicant, StaffRow, WorkflowStatus } from "@/types/database";
+import type { LeaveRequestRow, LeaveRequestWithApplicant, StaffRow } from "@/types/database";
 
 export async function getLeaveRequestsForStaff(staffId: string): Promise<LeaveRequestRow[]> {
   const supabase = createServerClient();
@@ -13,34 +13,20 @@ export async function getLeaveRequestsForStaff(staffId: string): Promise<LeaveRe
   return data ?? [];
 }
 
-async function fetchWithApplicants(
+// Attach applicant details to an already-fetched set of request rows.
+async function enrichWithApplicants(
   supabase: ReturnType<typeof createServerClient>,
-  staffIds: string[],
-  status: WorkflowStatus
+  requests: LeaveRequestRow[]
 ): Promise<LeaveRequestWithApplicant[]> {
-  if (staffIds.length === 0) return [];
-
-  const { data: requests, error } = await supabase
-    .from("leave_requests")
-    .select("*")
-    .in("staff_id", staffIds)
-    .eq("status", status)
-    .order("date_submitted", { ascending: true });
-
-  if (error) throw error;
-  if (!requests || requests.length === 0) return [];
-
-  // Pending requests always have a non-null staff_id; the nullable type
-  // only applies to historical records of deleted staff.
-  const applicantIds = requests.map((r) => r.staff_id).filter((id): id is string => id !== null);
-
+  if (requests.length === 0) return [];
+  const applicantIds = requests
+    .map((r) => r.staff_id)
+    .filter((id): id is string => id !== null);
   const { data: staffData } = await supabase
     .from("staff")
     .select("id, name, rank, posting_branch")
     .in("id", applicantIds);
-
   const staffMap = new Map((staffData ?? []).map((s) => [s.id, s]));
-
   return requests.map((req) => ({
     ...req,
     applicant: staffMap.get(req.staff_id!) ?? {
@@ -52,22 +38,32 @@ async function fetchWithApplicants(
   }));
 }
 
-export async function getPendingForSupervisor(supervisorStaffId: string): Promise<LeaveRequestWithApplicant[]> {
+export async function getPendingForSupervisor(
+  supervisorStaffId: string
+): Promise<LeaveRequestWithApplicant[]> {
   const supabase = createServerClient();
-  const { data: reportees } = await supabase
-    .from("staff")
-    .select("id")
-    .eq("supervisor_id", supervisorStaffId);
-  return fetchWithApplicants(supabase, (reportees ?? []).map((r) => r.id), "pending_supervisor");
+  const { data, error } = await supabase
+    .from("leave_requests")
+    .select("*")
+    .eq("selected_supervisor_id", supervisorStaffId)
+    .eq("status", "pending_supervisor")
+    .order("date_submitted", { ascending: true });
+  if (error) throw error;
+  return enrichWithApplicants(supabase, data ?? []);
 }
 
-export async function getPendingForBranchHead(branchHeadStaffId: string): Promise<LeaveRequestWithApplicant[]> {
+export async function getPendingForBranchHead(
+  branchHeadStaffId: string
+): Promise<LeaveRequestWithApplicant[]> {
   const supabase = createServerClient();
-  const { data: reportees } = await supabase
-    .from("staff")
-    .select("id")
-    .eq("approving_authority_id", branchHeadStaffId);
-  return fetchWithApplicants(supabase, (reportees ?? []).map((r) => r.id), "pending_branch_head");
+  const { data, error } = await supabase
+    .from("leave_requests")
+    .select("*")
+    .eq("selected_approving_authority_id", branchHeadStaffId)
+    .eq("status", "pending_branch_head")
+    .order("date_submitted", { ascending: true });
+  if (error) throw error;
+  return enrichWithApplicants(supabase, data ?? []);
 }
 
 export type LeaveRequestForPrint = {
@@ -79,7 +75,9 @@ export type LeaveRequestForPrint = {
   branchHeadRank: string | null;
 };
 
-export async function getLeaveRequestForPrint(requestId: string): Promise<LeaveRequestForPrint | null> {
+export async function getLeaveRequestForPrint(
+  requestId: string
+): Promise<LeaveRequestForPrint | null> {
   const supabase = createServerClient();
 
   const { data: request } = await supabase
@@ -91,17 +89,27 @@ export async function getLeaveRequestForPrint(requestId: string): Promise<LeaveR
 
   const { data: applicant } = await supabase
     .from("staff")
-    .select("name, rank, posting_branch, basic_annual_pay, salary_range, supervisor_id, approving_authority_id")
+    .select("name, rank, posting_branch, basic_annual_pay, salary_range")
     .eq("id", request.staff_id)
     .single();
   if (!applicant) return null;
 
+  // Supervisor and approving authority are pulled from the per-request
+  // selected IDs, not from the applicant's staff profile.
   const [supervisorResult, branchHeadResult] = await Promise.all([
-    applicant.supervisor_id
-      ? supabase.from("staff").select("name, rank").eq("id", applicant.supervisor_id).single()
+    request.selected_supervisor_id
+      ? supabase
+          .from("staff")
+          .select("name, rank")
+          .eq("id", request.selected_supervisor_id)
+          .single()
       : Promise.resolve({ data: null }),
-    applicant.approving_authority_id
-      ? supabase.from("staff").select("name, rank").eq("id", applicant.approving_authority_id).single()
+    request.selected_approving_authority_id
+      ? supabase
+          .from("staff")
+          .select("name, rank")
+          .eq("id", request.selected_approving_authority_id)
+          .single()
       : Promise.resolve({ data: null }),
   ]);
 

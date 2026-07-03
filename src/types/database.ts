@@ -39,6 +39,9 @@ export type LeaveRequestRow = {
   cell_phone: string;
   date_submitted: string;
   status: WorkflowStatus;
+  // Per-request routing: set at submission and at supervisor approval.
+  selected_supervisor_id: string | null;
+  selected_approving_authority_id: string | null;
   supervisor_approval_status: ApprovalStatus;
   supervisor_comments: string | null;
   supervisor_approved_date: string | null;
@@ -97,6 +100,8 @@ export type Database = {
             | "phone_no"
             | "date_submitted"
             | "status"
+            | "selected_supervisor_id"
+            | "selected_approving_authority_id"
             | "supervisor_approval_status"
             | "supervisor_comments"
             | "supervisor_approved_date"

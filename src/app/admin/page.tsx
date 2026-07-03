@@ -110,6 +110,36 @@ export default async function AdminDashboardPage() {
           />
         </div>
 
+        {/* Orphaned request warnings */}
+        {stats.pendingPipeline.some((p) => p.isOrphaned) && (
+          <div className="rounded-lg border border-red-300 bg-red-50 p-5 shadow-sm">
+            <h2 className="mb-2 text-sm font-semibold text-red-800">
+              ⚠ Unrouted Requests — Action Required
+            </h2>
+            <p className="mb-3 text-xs text-red-700">
+              The following requests cannot progress because the supervisor or approving authority
+              assigned to them was deleted. Please manually reassign or resolve each one.
+            </p>
+            <ul className="flex flex-col gap-1.5">
+              {stats.pendingPipeline
+                .filter((p) => p.isOrphaned)
+                .map((p) => (
+                  <li key={p.id} className="flex items-center gap-2 text-sm text-red-800">
+                    <span className="font-medium">{p.staffName}</span>
+                    <span className="text-red-500">·</span>
+                    <span>{formatDate(p.dateDeparture)} → {formatDate(p.dateReturn)}</span>
+                    <span className="text-red-500">·</span>
+                    <span
+                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${statusBadge[p.status] ?? "bg-slate-100 text-slate-700"}`}
+                    >
+                      {statusLabel[p.status] ?? p.status}
+                    </span>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        )}
+
         {/* Pending Pipeline */}
         <div>
           <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -138,8 +168,18 @@ export default async function AdminDashboardPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {stats.pendingPipeline.map((item) => (
-                    <tr key={item.id} className="hover:bg-brand-light">
-                      <td className="px-4 py-3 font-medium text-slate-900">{item.staffName}</td>
+                    <tr
+                      key={item.id}
+                      className={item.isOrphaned ? "bg-red-50 hover:bg-red-100" : "hover:bg-brand-light"}
+                    >
+                      <td className="px-4 py-3 font-medium text-slate-900">
+                        {item.staffName}
+                        {item.isOrphaned && (
+                          <span className="ml-2 rounded-full bg-red-200 px-1.5 py-0.5 text-xs font-semibold text-red-700">
+                            unrouted
+                          </span>
+                        )}
+                      </td>
                       <td className="px-4 py-3 text-slate-600">{formatDate(item.dateDeparture)}</td>
                       <td className="px-4 py-3 text-slate-600">{formatDate(item.dateReturn)}</td>
                       <td className="px-4 py-3 text-slate-600">{item.daysRequired}</td>
