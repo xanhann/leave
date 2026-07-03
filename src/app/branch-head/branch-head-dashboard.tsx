@@ -5,6 +5,7 @@ import type { LeaveRequestWithApplicant, StaffWithBalance, PreviousLeave } from 
 import type { BranchHeadStats, AllRequestSummary } from "@/lib/data/branch-head";
 import { approveByBranchHead, rejectByBranchHead } from "@/app/actions/workflow";
 import { inputClasses } from "@/components/form-field";
+import { SignatureText } from "@/components/signature-text";
 
 const PAGE_SIZE = 10;
 
@@ -343,8 +344,10 @@ function RequestModal({ req, branchHeadName, state, onStateChange, onApprove, on
 
           {/* Branch head signature preview */}
           <div className="mt-4 rounded-md border border-slate-200 bg-slate-50 px-4 py-3">
-            <p className="text-xs text-slate-500 mb-1">Your signature</p>
-            <p className="font-cursive text-2xl text-slate-800 leading-none">{branchHeadName}</p>
+            <p className="mb-1 text-xs text-slate-500">Your signature</p>
+            <div style={{ fontSize: "22px" }} className="text-slate-800">
+              <SignatureText name={branchHeadName} />
+            </div>
           </div>
 
           <div className="mt-4 flex flex-col gap-1.5">

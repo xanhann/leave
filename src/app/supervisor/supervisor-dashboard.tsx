@@ -6,6 +6,7 @@ import type { StaffOption } from "@/lib/data/staff";
 import type { SupervisorStats, AllRequestSummary } from "@/lib/data/supervisor";
 import { approveBySupervisor, rejectBySupervisor } from "@/app/actions/workflow";
 import { inputClasses } from "@/components/form-field";
+import { SignatureText } from "@/components/signature-text";
 
 const PAGE_SIZE = 10;
 
@@ -276,8 +277,10 @@ function RequestModal({
 
           {/* Supervisor signature preview */}
           <div className="mt-4 rounded-md border border-slate-200 bg-slate-50 px-4 py-3">
-            <p className="text-xs text-slate-500 mb-1">Your signature</p>
-            <p className="font-cursive text-2xl text-slate-800 leading-none">{supervisorName}</p>
+            <p className="mb-1 text-xs text-slate-500">Your signature</p>
+            <div style={{ fontSize: "22px" }} className="text-slate-800">
+              <SignatureText name={supervisorName} />
+            </div>
           </div>
 
           {/* Comments */}

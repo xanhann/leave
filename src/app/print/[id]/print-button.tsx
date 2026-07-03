@@ -1,12 +1,16 @@
-"use client";
+interface Props {
+  id: string;
+}
 
-export function PrintButton() {
+export function PrintButton({ id }: Props) {
   return (
-    <button
-      onClick={() => window.print()}
+    <a
+      href={`/api/pdf/${id}`}
+      target="_blank"
+      rel="noopener noreferrer"
       className="rounded-md bg-brand-dark px-4 py-2 text-sm font-semibold text-white hover:bg-brand-mid"
     >
-      Print / Save as PDF
-    </button>
+      Download PDF
+    </a>
   );
 }

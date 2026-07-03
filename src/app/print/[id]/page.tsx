@@ -88,7 +88,7 @@ export default async function PrintPage({ params }: { params: Promise<{ id: stri
         <Link href="/my-requests" className="text-sm text-slate-600 hover:text-slate-900">
           ← Back to My Requests
         </Link>
-        {isApproved && <PrintButton />}
+        {isApproved && <PrintButton id={id} />}
       </div>
       {!isApproved && (
         <div className="no-print mx-6 mt-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
