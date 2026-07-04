@@ -111,9 +111,7 @@ export type Database = {
             LeaveRequestRow,
             | "id"
             | "previous_year_approved"
-            | "total_leave_due"
             | "days_already_taken"
-            | "balance_of_leave"
             | "phone_no"
             | "date_submitted"
             | "status"

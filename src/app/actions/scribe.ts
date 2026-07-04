@@ -45,9 +45,6 @@ export async function submitManualEntry(input: ManualEntryInput): Promise<Manual
     .single();
   if (!me || me.role !== "scribe") return { success: false, error: "Not authorised." };
 
-  const totalLeaveDue = input.previousYearApproved + input.currentYearEntitlement;
-  const balanceOfLeave = Math.max(0, totalLeaveDue - input.daysAlreadyTaken);
-
   // Derive overall workflow status from supervisor/BH approval statuses.
   let status: WorkflowStatus;
   if (input.supervisorApprovalStatus === "rejected") {
@@ -68,9 +65,7 @@ export async function submitManualEntry(input: ManualEntryInput): Promise<Manual
       staff_id: input.staffId,
       previous_year_approved: input.previousYearApproved,
       current_year_entitlement: input.currentYearEntitlement,
-      total_leave_due: totalLeaveDue,
       days_already_taken: input.daysAlreadyTaken,
-      balance_of_leave: balanceOfLeave,
       days_required: input.daysRequired,
       date_departure: input.dateDeparture,
       date_return: input.dateReturn,
