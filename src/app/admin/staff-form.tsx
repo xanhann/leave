@@ -24,6 +24,7 @@ const ROLES: { value: StaffRole; label: string }[] = [
   { value: "supervisor", label: "Supervisor" },
   { value: "branch_head", label: "Branch Head" },
   { value: "admin", label: "Admin" },
+  { value: "scribe", label: "Scribe" },
 ];
 
 const DEFAULT_POSTING_BRANCH = "IS Audit";

@@ -255,11 +255,7 @@ export function LeavePrintView({ data, totalLeaveDue, balanceOfLeave, official }
   const measureRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
 
-  const recText = official?.supervisorRecommendation
-    ? official.recommendationDays != null
-      ? `${official.supervisorRecommendation} — ${official.recommendationDays} day(s)`
-      : official.supervisorRecommendation
-    : "";
+  const recText = official?.recommendationDays != null ? `${official.recommendationDays} Days` : "";
 
   useEffect(() => {
     const doMeasure = () => {

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
 import { getStaffForUser, getStaffList } from "@/lib/data/staff";
 import { getAdminStats } from "@/lib/data/admin";
+import { AdminRealtimeRefresher } from "@/components/admin-realtime-refresher";
 
 export const dynamic = "force-dynamic";
 
@@ -66,6 +67,7 @@ export default async function AdminDashboardPage() {
 
   return (
     <main className="flex-1 bg-brand-light py-10">
+      <AdminRealtimeRefresher />
       <div className="mx-auto w-full max-w-5xl px-4 flex flex-col gap-8">
 
         {/* Header */}
@@ -109,6 +111,22 @@ export default async function AdminDashboardPage() {
             }
           />
         </div>
+
+        {/* Digital vs Manual breakdown */}
+        {totalYear > 0 && (
+          <div className="grid grid-cols-2 gap-4">
+            <StatCard
+              label="Digital Submissions"
+              value={stats.digitalEntries}
+              sub={`${Math.round((stats.digitalEntries / totalYear) * 100)}% of ${year} requests`}
+            />
+            <StatCard
+              label="Manual Entries (Scribe)"
+              value={stats.manualEntries}
+              sub={stats.manualEntries > 0 ? `${Math.round((stats.manualEntries / totalYear) * 100)}% of ${year} requests` : "no manual entries yet"}
+            />
+          </div>
+        )}
 
         {/* Orphaned request warnings */}
         {stats.pendingPipeline.some((p) => p.isOrphaned) && (

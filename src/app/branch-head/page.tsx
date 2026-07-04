@@ -37,6 +37,7 @@ export default async function BranchHeadPage() {
           stats={stats}
           orgStaff={orgStaff}
           branchHeadName={staff.name}
+          branchHeadId={staff.id}
         />
       </div>
     </main>

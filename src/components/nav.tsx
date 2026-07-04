@@ -45,6 +45,18 @@ export function Nav({ user, role }: NavProps) {
                 New Request
               </Link>
             </>
+          ) : role === "scribe" ? (
+            <>
+              <Link href="/scribe" className="text-green-200 hover:text-white transition-colors">
+                My Requests
+              </Link>
+              <Link href="/scribe?tab=manual" className="text-green-200 hover:text-white transition-colors">
+                Manual Entry
+              </Link>
+              <Link href="/new-request" className="text-green-200 hover:text-white transition-colors">
+                New Request
+              </Link>
+            </>
           ) : (
             <>
               <Link href="/" className="text-green-200 hover:text-white transition-colors">

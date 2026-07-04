@@ -5,7 +5,7 @@
 
 export type ApprovalStatus = "pending" | "approved" | "rejected";
 export type WorkflowStatus = "pending_supervisor" | "pending_branch_head" | "approved" | "rejected";
-export type StaffRole = "staff" | "supervisor" | "branch_head" | "admin";
+export type StaffRole = "staff" | "supervisor" | "branch_head" | "admin" | "scribe";
 
 export type StaffRow = {
   id: string;
@@ -52,6 +52,7 @@ export type LeaveRequestRow = {
   branch_head_approved_date: string | null;
   days_approved: number | null;
   leave_advance_amount: number | null;
+  entry_method: "digital" | "manual";
 };
 
 export type StaffWithBalance = StaffRow & {
@@ -110,7 +111,9 @@ export type Database = {
             LeaveRequestRow,
             | "id"
             | "previous_year_approved"
+            | "total_leave_due"
             | "days_already_taken"
+            | "balance_of_leave"
             | "phone_no"
             | "date_submitted"
             | "status"
@@ -126,6 +129,7 @@ export type Database = {
             | "days_approved"
             | "leave_advance_amount"
             | "cell_phone"
+            | "entry_method"
           >
         > &
           Pick<

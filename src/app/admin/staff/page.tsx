@@ -13,6 +13,7 @@ const roleLabel: Record<StaffRole, string> = {
   supervisor: "Supervisor",
   branch_head: "Branch Head",
   admin: "Admin",
+  scribe: "Scribe",
 };
 
 const roleBadge: Record<StaffRole, string> = {
@@ -20,6 +21,7 @@ const roleBadge: Record<StaffRole, string> = {
   supervisor: "bg-blue-100 text-blue-800",
   branch_head: "bg-purple-100 text-purple-800",
   admin: "bg-amber-100 text-amber-800",
+  scribe: "bg-purple-100 text-purple-700",
 };
 
 export default async function StaffDirectoryPage() {

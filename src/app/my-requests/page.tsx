@@ -4,6 +4,7 @@ import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
 import { getStaffForUser } from "@/lib/data/staff";
 import { getLeaveRequestsForStaff } from "@/lib/data/leave-requests";
 import type { LeaveRequestRow } from "@/types/database";
+import { MyRequestsRealtimeWatcher } from "./realtime-watcher";
 
 export const dynamic = "force-dynamic";
 
@@ -115,6 +116,7 @@ export default async function MyRequestsPage() {
 
   return (
     <main className="flex-1 bg-brand-light py-10">
+      <MyRequestsRealtimeWatcher staffId={staff.id} />
       <div className="mx-auto w-full max-w-3xl px-4">
         <header className="mb-8 flex items-center justify-between">
           <div>

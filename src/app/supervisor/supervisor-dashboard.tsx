@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import type { LeaveRequestWithApplicant, StaffWithBalance, PreviousLeave } from "@/types/database";
 import type { StaffOption } from "@/lib/data/staff";
 import type { SupervisorStats, AllRequestSummary } from "@/lib/data/supervisor";
 import { approveBySupervisor, rejectBySupervisor } from "@/app/actions/workflow";
 import { inputClasses } from "@/components/form-field";
+import { getSupabaseBrowser } from "@/lib/supabase/browser-client";
 
 const PAGE_SIZE = 10;
 
@@ -391,10 +393,13 @@ interface DashboardProps {
 export function SupervisorDashboard({
   requests, allRequests, approvingAuthorities, currentSupervisorId, supervisorName, stats, teamStaff,
 }: DashboardProps) {
+  const router = useRouter();
+
   // Pending tray
   const [activePending, setActivePending] = useState(requests);
   const [openReqId, setOpenReqId] = useState<string | null>(null);
   const [viewedIds, setViewedIds] = useState<Set<string>>(new Set());
+  const [toast, setToast] = useState<string | null>(null);
 
   const [states, setStates] = useState<Record<string, CardState>>(() =>
     Object.fromEntries(
@@ -405,6 +410,42 @@ export function SupervisorDashboard({
     const available = approvingAuthorities.filter((a) => a.id !== currentSupervisorId);
     return available.length === 1 ? Object.fromEntries(requests.map((r) => [r.id, available[0].id])) : {};
   });
+
+  // Track which request IDs we've already shown in the tray so we can detect genuinely new ones.
+  const seenIds = useRef(new Set(requests.map((r) => r.id)));
+
+  // When the server re-renders (via router.refresh()), merge any new pending items in.
+  useEffect(() => {
+    const newItems = requests.filter((r) => !seenIds.current.has(r.id));
+    if (newItems.length === 0) return;
+    newItems.forEach((r) => seenIds.current.add(r.id));
+    setActivePending((prev) => [...newItems, ...prev]);
+    setStates((prev) => ({
+      ...prev,
+      ...Object.fromEntries(
+        newItems.map((r) => [r.id, { comments: "", recommendationDays: String(r.days_required), loading: false, error: "" }])
+      ),
+    }));
+    const msg = `${newItems.length} new request${newItems.length > 1 ? "s" : ""} in your tray.`;
+    setToast(msg);
+    const t = setTimeout(() => setToast(null), 4500);
+    return () => clearTimeout(t);
+  }, [requests]);
+
+  // Supabase Realtime — subscribe to leave_requests changes relevant to this supervisor.
+  useEffect(() => {
+    const supabase = getSupabaseBrowser();
+    const channel = supabase
+      .channel("supervisor-queue")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "leave_requests", filter: `selected_supervisor_id=eq.${currentSupervisorId}` }, () => {
+        router.refresh();
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "leave_requests" }, () => {
+        router.refresh();
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [currentSupervisorId, router]);
 
   // History table filters / sort / pagination
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
@@ -706,6 +747,12 @@ export function SupervisorDashboard({
           onClose={() => setOpenReqId(null)}
           noAuthorities={noAuthorities}
         />
+      )}
+
+      {toast && (
+        <div className="fixed bottom-6 right-6 z-50 animate-in slide-in-from-bottom-2 rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm font-medium text-green-800 shadow-lg">
+          {toast}
+        </div>
       )}
     </div>
   );

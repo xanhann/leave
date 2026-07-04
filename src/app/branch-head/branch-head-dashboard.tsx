@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import type { LeaveRequestWithApplicant, StaffWithBalance, PreviousLeave } from "@/types/database";
 import type { BranchHeadStats, AllRequestSummary } from "@/lib/data/branch-head";
 import { approveByBranchHead, rejectByBranchHead } from "@/app/actions/workflow";
 import { inputClasses } from "@/components/form-field";
+import { getSupabaseBrowser } from "@/lib/supabase/browser-client";
 
 const PAGE_SIZE = 10;
 
@@ -251,8 +253,7 @@ function RequestModal({ req, branchHeadName, state, onStateChange, onApprove, on
   const daysVal = Number(state.daysApproved);
   const daysExceed = daysVal > 0 && daysVal > maxDays;
   const daysValid = daysVal > 0 && !daysExceed;
-  const advanceFilled = state.leaveAdvance.trim() !== "";
-  const canApprove = daysValid && advanceFilled;
+  const canApprove = daysValid;
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 pt-10">
@@ -324,9 +325,9 @@ function RequestModal({ req, branchHeadName, state, onStateChange, onApprove, on
               )}
             </div>
             <div className="flex flex-col gap-1.5">
-              {/* Feature 4: "days" not "GH₵" */}
               <label className="text-sm font-medium text-slate-700" htmlFor={`modal-advance-${req.id}`}>
-                Amount of Leave Advance (days) <span className="text-red-500">*</span>
+                Amount of Leave Advance (days){" "}
+                <span className="text-xs font-normal text-slate-400">(optional)</span>
               </label>
               <input
                 id={`modal-advance-${req.id}`}
@@ -334,7 +335,7 @@ function RequestModal({ req, branchHeadName, state, onStateChange, onApprove, on
                 min={0}
                 step={1}
                 className={inputClasses}
-                placeholder="Enter 0 if none"
+                placeholder="Leave blank if none"
                 value={state.leaveAdvance}
                 onChange={(e) => onStateChange({ leaveAdvance: e.target.value })}
               />
@@ -398,12 +399,16 @@ interface DashboardProps {
   stats: BranchHeadStats;
   orgStaff: StaffWithBalance[];
   branchHeadName: string;
+  branchHeadId: string;
 }
 
-export function BranchHeadDashboard({ requests, allRequests, stats, orgStaff, branchHeadName }: DashboardProps) {
+export function BranchHeadDashboard({ requests, allRequests, stats, orgStaff, branchHeadName, branchHeadId }: DashboardProps) {
+  const router = useRouter();
+
   const [activePending, setActivePending] = useState(requests);
   const [openReqId, setOpenReqId] = useState<string | null>(null);
   const [viewedIds, setViewedIds] = useState<Set<string>>(new Set());
+  const [toast, setToast] = useState<string | null>(null);
 
   const [states, setStates] = useState<Record<string, CardState>>(() =>
     Object.fromEntries(
@@ -419,6 +424,39 @@ export function BranchHeadDashboard({ requests, allRequests, stats, orgStaff, br
       ])
     )
   );
+
+  const seenIds = useRef(new Set(requests.map((r) => r.id)));
+
+  useEffect(() => {
+    const newItems = requests.filter((r) => !seenIds.current.has(r.id));
+    if (newItems.length === 0) return;
+    newItems.forEach((r) => seenIds.current.add(r.id));
+    setActivePending((prev) => [...newItems, ...prev]);
+    setStates((prev) => ({
+      ...prev,
+      ...Object.fromEntries(
+        newItems.map((r) => [r.id, { comments: "", daysApproved: String(r.recommendation_days ?? r.days_required), leaveAdvance: "", loading: false, error: "" }])
+      ),
+    }));
+    const msg = `${newItems.length} new request${newItems.length > 1 ? "s" : ""} forwarded to you.`;
+    setToast(msg);
+    const t = setTimeout(() => setToast(null), 4500);
+    return () => clearTimeout(t);
+  }, [requests]);
+
+  useEffect(() => {
+    const supabase = getSupabaseBrowser();
+    const channel = supabase
+      .channel("bh-queue")
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "leave_requests", filter: `selected_approving_authority_id=eq.${branchHeadId}` }, () => {
+        router.refresh();
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "leave_requests" }, () => {
+        router.refresh();
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [branchHeadId, router]);
 
   // History table filters / sort / pagination
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
@@ -447,9 +485,8 @@ export function BranchHeadDashboard({ requests, allRequests, stats, orgStaff, br
 
     if (!days || days <= 0) { updateState(id, { error: "Enter the number of days approved." }); return; }
     if (days > maxDays) { updateState(id, { error: `Cannot exceed ${maxDays} days.` }); return; }
-    if (!advance) { updateState(id, { error: "Enter the leave advance amount in days (enter 0 if none)." }); return; }
     updateState(id, { loading: true, error: "" });
-    const result = await approveByBranchHead(id, s.comments, days, Number(advance));
+    const result = await approveByBranchHead(id, s.comments, days, advance ? Number(advance) : null);
     updateState(id, { loading: false });
     if (!result.success) {
       updateState(id, { error: result.error ?? "Something went wrong." });
@@ -718,6 +755,12 @@ export function BranchHeadDashboard({ requests, allRequests, stats, orgStaff, br
           onReject={() => handleReject(openReq.id)}
           onClose={() => setOpenReqId(null)}
         />
+      )}
+
+      {toast && (
+        <div className="fixed bottom-6 right-6 z-50 rounded-lg border border-sky-300 bg-sky-50 px-4 py-3 text-sm font-medium text-sky-800 shadow-lg">
+          {toast}
+        </div>
       )}
     </div>
   );

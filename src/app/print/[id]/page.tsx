@@ -23,7 +23,7 @@ export default async function PrintPage({ params }: { params: Promise<{ id: stri
   if (!result) notFound();
 
   // Staff may only view their own requests; admins/supervisors/branch_heads may view any.
-  const isPrivileged = me?.role === "admin" || me?.role === "supervisor" || me?.role === "branch_head";
+  const isPrivileged = me?.role === "admin" || me?.role === "supervisor" || me?.role === "branch_head" || me?.role === "scribe";
   if (!isPrivileged && result.request.staff_id !== me?.id) notFound();
 
   const { request: req, applicant, supervisorName, supervisorRank, branchHeadName, branchHeadRank } = result;

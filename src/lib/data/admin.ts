@@ -19,6 +19,8 @@ export type AdminStats = {
   totalStaff: number;
   yearRequests: { status: string; count: number }[];
   pendingPipeline: PendingItem[];
+  manualEntries: number;
+  digitalEntries: number;
 };
 
 export async function getAdminStats(year: number): Promise<AdminStats> {
@@ -31,7 +33,7 @@ export async function getAdminStats(year: number): Promise<AdminStats> {
       .neq("role", "admin"),
     supabase
       .from("leave_requests")
-      .select("status")
+      .select("status, entry_method")
       .gte("date_submitted", `${year}-01-01`)
       .lt("date_submitted", `${year + 1}-01-01`),
     supabase
@@ -44,8 +46,12 @@ export async function getAdminStats(year: number): Promise<AdminStats> {
   ]);
 
   const statusMap = new Map<string, number>();
+  let manualEntries = 0;
+  let digitalEntries = 0;
   for (const r of yearRequestData.data ?? []) {
     statusMap.set(r.status, (statusMap.get(r.status) ?? 0) + 1);
+    if (r.entry_method === "manual") manualEntries++;
+    else digitalEntries++;
   }
 
   const pendingItems = pendingData.data ?? [];
@@ -70,6 +76,8 @@ export async function getAdminStats(year: number): Promise<AdminStats> {
       status,
       count,
     })),
+    manualEntries,
+    digitalEntries,
     pendingPipeline: pendingItems.map((r) => {
       const isOrphaned =
         (r.status === "pending_supervisor" && r.selected_supervisor_id === null) ||
