@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
 import { getStaffForUser, getAllStaffBasic, getSupervisors, getApprovingAuthorities } from "@/lib/data/staff";
-import { getLeaveRequestsForStaff } from "@/lib/data/leave-requests";
+import { getLeaveRequestsForStaff, getManualEntriesForScribe } from "@/lib/data/leave-requests";
 import { ScribeDashboard } from "./scribe-dashboard";
 
 export const dynamic = "force-dynamic";
@@ -14,11 +14,12 @@ export default async function ScribePage() {
   const me = await getStaffForUser(user.id);
   if (!me || me.role !== "scribe") redirect("/");
 
-  const [myRequests, allStaff, supervisors, approvingAuthorities] = await Promise.all([
+  const [myRequests, allStaff, supervisors, approvingAuthorities, manualEntries] = await Promise.all([
     getLeaveRequestsForStaff(me.id),
     getAllStaffBasic(),
     getSupervisors(),
     getApprovingAuthorities(),
+    getManualEntriesForScribe(me.id),
   ]);
 
   return (
@@ -33,7 +34,9 @@ export default async function ScribePage() {
           allStaff={allStaff}
           supervisors={supervisors}
           approvingAuthorities={approvingAuthorities}
-          myStaffId={me.id}
+          manualEntries={manualEntries}
+          scribeId={me.id}
+          scribeName={me.name}
         />
       </div>
     </main>

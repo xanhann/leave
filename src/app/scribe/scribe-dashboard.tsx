@@ -1,36 +1,37 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import type { LeaveRequestRow } from "@/types/database";
 import type { StaffBasic, StaffOption } from "@/lib/data/staff";
+import type { ManualEntryFull } from "@/lib/data/leave-requests";
 import type { ApprovalStatus } from "@/types/database";
 import { inputClasses } from "@/components/form-field";
 import { addWorkingDays, isWorkingDay } from "@/lib/working-days";
-import { submitManualEntry } from "@/app/actions/scribe";
+import { submitManualEntry, updateManualEntry } from "@/app/actions/scribe";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function formatDate(value: string | null): string {
+function formatDate(value: string | null | undefined): string {
   if (!value) return "—";
   const d = value.includes("T") ? value.split("T")[0] : value;
   const [y, m, day] = d.split("-").map(Number);
   return new Date(y, m - 1, day).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
-function today(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function formatDateTime(value: string | null | undefined): string {
+  if (!value) return "—";
+  const dt = new Date(value);
+  return dt.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) +
+    " " + dt.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 }
 
-// ── Status badge (reused from my-requests) ────────────────────────────────────
 const statusConfig: Record<string, { label: string; style: string }> = {
   pending_supervisor: { label: "Pending Supervisor", style: "bg-amber-100 text-amber-800" },
   pending_branch_head: { label: "Pending Branch Head", style: "bg-sky-100 text-sky-800" },
   approved: { label: "Approved", style: "bg-green-100 text-green-800" },
   rejected: { label: "Rejected", style: "bg-red-100 text-red-700" },
-  pending: { label: "Pending", style: "bg-amber-100 text-amber-800" },
 };
 
 function StatusBadge({ status }: { status: string }) {
@@ -43,6 +44,7 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 // ── My Requests tab ───────────────────────────────────────────────────────────
+
 function MyRequestsTab({ requests }: { requests: LeaveRequestRow[] }) {
   if (requests.length === 0) {
     return (
@@ -69,7 +71,9 @@ function MyRequestsTab({ requests }: { requests: LeaveRequestRow[] }) {
                   <> · {req.days_approved} approved</>
                 )}
                 {req.entry_method === "manual" && (
-                  <span className="ml-2 rounded-full bg-purple-100 px-1.5 py-0.5 text-[10px] font-semibold text-purple-700">manual</span>
+                  <span className="ml-2 rounded-full bg-purple-100 px-1.5 py-0.5 text-[10px] font-semibold text-purple-700">
+                    manual
+                  </span>
                 )}
               </p>
             </div>
@@ -81,7 +85,10 @@ function MyRequestsTab({ requests }: { requests: LeaveRequestRow[] }) {
           </div>
           {req.status === "approved" && (
             <div className="mt-3 flex justify-end">
-              <Link href={`/print/${req.id}`} className="text-xs font-medium text-slate-500 hover:text-slate-900 underline">
+              <Link
+                href={`/print/${req.id}`}
+                className="text-xs font-medium text-slate-500 hover:text-slate-900 underline"
+              >
                 Print Form
               </Link>
             </div>
@@ -92,9 +99,166 @@ function MyRequestsTab({ requests }: { requests: LeaveRequestRow[] }) {
   );
 }
 
+// ── My Entries tab ────────────────────────────────────────────────────────────
+
+type SortKey = "staffName" | "scribeCreatedAt" | "dateSubmitted" | "daysRequired" | "dateDeparture" | "status";
+
+function SortTh({
+  label, col, active, dir, onSort,
+}: {
+  label: string; col: SortKey; active: SortKey; dir: "asc" | "desc"; onSort: (c: SortKey) => void;
+}) {
+  return (
+    <th
+      className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 cursor-pointer select-none hover:text-slate-800"
+      onClick={() => onSort(col)}
+    >
+      {label}
+      {active === col && <span className="ml-1">{dir === "asc" ? "↑" : "↓"}</span>}
+    </th>
+  );
+}
+
+function MyEntriesTab({
+  entries,
+  onEdit,
+}: {
+  entries: ManualEntryFull[];
+  onEdit: (rec: ManualEntryFull) => void;
+}) {
+  const [search, setSearch] = useState("");
+  const [sortCol, setSortCol] = useState<SortKey>("scribeCreatedAt");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+
+  const filtered = entries.filter((e) =>
+    e.staffName.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const sorted = [...filtered].sort((a, b) => {
+    let va: string | number = "";
+    let vb: string | number = "";
+    switch (sortCol) {
+      case "staffName":       va = a.staffName;              vb = b.staffName; break;
+      case "scribeCreatedAt": va = a.scribe_created_at ?? ""; vb = b.scribe_created_at ?? ""; break;
+      case "dateSubmitted":   va = a.date_submitted;          vb = b.date_submitted; break;
+      case "daysRequired":    va = a.days_required;           vb = b.days_required; break;
+      case "dateDeparture":   va = a.date_departure;          vb = b.date_departure; break;
+      case "status":          va = a.status;                  vb = b.status; break;
+    }
+    const cmp = va < vb ? -1 : va > vb ? 1 : 0;
+    return sortDir === "asc" ? cmp : -cmp;
+  });
+
+  function toggleSort(col: SortKey) {
+    if (sortCol === col) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    else { setSortCol(col); setSortDir("asc"); }
+  }
+
+  if (entries.length === 0) {
+    return (
+      <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
+        No manual entries yet. Use the{" "}
+        <button
+          type="button"
+          className="font-medium text-slate-700 underline"
+          onClick={() => { /* handled by parent */ }}
+        >
+          Manual Entry
+        </button>{" "}
+        tab to log a paper form.
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <input
+        type="search"
+        placeholder="Search by staff name…"
+        className={inputClasses}
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+        <table className="w-full min-w-[860px] text-sm">
+          <thead className="border-b border-slate-200 bg-brand-light">
+            <tr>
+              <SortTh label="Staff Member" col="staffName"       active={sortCol} dir={sortDir} onSort={toggleSort} />
+              <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Rank</th>
+              <SortTh label="Date Entered"    col="scribeCreatedAt" active={sortCol} dir={sortDir} onSort={toggleSort} />
+              <SortTh label="Applicant Signed" col="dateSubmitted" active={sortCol} dir={sortDir} onSort={toggleSort} />
+              <SortTh label="Days"            col="daysRequired"   active={sortCol} dir={sortDir} onSort={toggleSort} />
+              <SortTh label="Period"          col="dateDeparture"  active={sortCol} dir={sortDir} onSort={toggleSort} />
+              <SortTh label="Status"          col="status"         active={sortCol} dir={sortDir} onSort={toggleSort} />
+              <th className="px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {sorted.length === 0 ? (
+              <tr>
+                <td colSpan={8} className="px-4 py-6 text-center text-sm text-slate-400">
+                  No results for &ldquo;{search}&rdquo;
+                </td>
+              </tr>
+            ) : (
+              sorted.map((entry) => (
+                <tr key={entry.id} className="hover:bg-brand-light">
+                  <td className="px-3 py-3">
+                    <div className="font-medium text-slate-900">{entry.staffName}</div>
+                    <div className="text-xs text-slate-400">{entry.staffPostingBranch}</div>
+                  </td>
+                  <td className="px-3 py-3 text-slate-600">{entry.staffRank}</td>
+                  <td className="px-3 py-3">
+                    <div className="text-slate-700">{formatDate(entry.scribe_created_at)}</div>
+                    {entry.last_edited_by && (
+                      <div className="mt-0.5 text-[10px] text-slate-400 italic">
+                        Edited by {entry.last_edited_by}
+                        <br />
+                        {formatDateTime(entry.last_edited_at)}
+                      </div>
+                    )}
+                  </td>
+                  <td className="px-3 py-3 text-slate-600">{formatDate(entry.date_submitted)}</td>
+                  <td className="px-3 py-3 text-slate-600">{entry.days_required}</td>
+                  <td className="px-3 py-3 text-slate-600 whitespace-nowrap">
+                    {formatDate(entry.date_departure)} → {formatDate(entry.date_return)}
+                  </td>
+                  <td className="px-3 py-3">
+                    <StatusBadge status={entry.status} />
+                  </td>
+                  <td className="px-3 py-3 whitespace-nowrap">
+                    <div className="flex items-center gap-2">
+                      <Link
+                        href={`/print/${entry.id}`}
+                        target="_blank"
+                        className="rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-brand-light"
+                      >
+                        View
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => onEdit(entry)}
+                        className="rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-brand-light"
+                      >
+                        Edit
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 // ── Manual Entry form state ───────────────────────────────────────────────────
+
 interface ManualFormState {
   staffId: string;
+  applicantDate: string;
   previousYearApproved: string;
   currentYearEntitlement: string;
   daysAlreadyTaken: string;
@@ -119,6 +283,7 @@ interface ManualFormState {
 
 const emptyForm: ManualFormState = {
   staffId: "",
+  applicantDate: "",
   previousYearApproved: "0",
   currentYearEntitlement: "30",
   daysAlreadyTaken: "0",
@@ -141,16 +306,50 @@ const emptyForm: ManualFormState = {
   leaveAdvanceAmount: "",
 };
 
+function formFromRecord(rec: ManualEntryFull): ManualFormState {
+  return {
+    staffId: rec.staff_id ?? "",
+    applicantDate: rec.date_submitted.split("T")[0],
+    previousYearApproved: String(rec.previous_year_approved),
+    currentYearEntitlement: String(rec.current_year_entitlement),
+    daysAlreadyTaken: String(rec.days_already_taken),
+    daysRequired: String(rec.days_required),
+    dateDeparture: rec.date_departure,
+    dateReturn: rec.date_return,
+    leaveAddress: rec.leave_address,
+    phoneNo: rec.phone_no ?? "",
+    cellPhone: rec.cell_phone ?? "",
+    supervisorId: rec.selected_supervisor_id ?? "",
+    supervisorStatus: rec.supervisor_approval_status,
+    supervisorComments: rec.supervisor_comments ?? "",
+    supervisorDate: rec.supervisor_approved_date?.split("T")[0] ?? "",
+    recommendationDays: rec.recommendation_days != null ? String(rec.recommendation_days) : "",
+    branchHeadId: rec.selected_approving_authority_id ?? "",
+    branchHeadStatus: rec.branch_head_approval_status,
+    branchHeadComments: rec.branch_head_comments ?? "",
+    branchHeadDate: rec.branch_head_approved_date?.split("T")[0] ?? "",
+    daysApproved: rec.days_approved != null ? String(rec.days_approved) : "",
+    leaveAdvanceAmount: rec.leave_advance_amount != null ? String(rec.leave_advance_amount) : "",
+  };
+}
+
 // ── Manual Entry tab ──────────────────────────────────────────────────────────
+
 interface ManualEntryTabProps {
   allStaff: StaffBasic[];
   supervisors: StaffOption[];
   approvingAuthorities: StaffOption[];
-  onSuccess: (id: string) => void;
+  editRecord?: ManualEntryFull | null;
+  onSuccess: (id: string, isEdit: boolean) => void;
+  onCancel: () => void;
 }
 
-function ManualEntryTab({ allStaff, supervisors, approvingAuthorities, onSuccess }: ManualEntryTabProps) {
-  const [form, setForm] = useState<ManualFormState>(emptyForm);
+function ManualEntryTab({
+  allStaff, supervisors, approvingAuthorities, editRecord, onSuccess, onCancel,
+}: ManualEntryTabProps) {
+  const [form, setForm] = useState<ManualFormState>(() =>
+    editRecord ? formFromRecord(editRecord) : emptyForm
+  );
   const [staffSearch, setStaffSearch] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -159,18 +358,19 @@ function ManualEntryTab({ allStaff, supervisors, approvingAuthorities, onSuccess
     setForm((prev) => ({ ...prev, ...patch }));
   }, []);
 
-  // Auto-populate from staff selection
   const selectedStaff = allStaff.find((s) => s.id === form.staffId);
+
+  // Auto-fill entitlement when staff changes — skip on first mount (avoids overwriting edit data).
+  const skipEntitlementFill = useRef(true);
   useEffect(() => {
-    if (selectedStaff) {
-      set({
-        currentYearEntitlement: String(selectedStaff.annual_entitlement ?? 30),
-      });
-    }
+    if (skipEntitlementFill.current) { skipEntitlementFill.current = false; return; }
+    if (selectedStaff) set({ currentYearEntitlement: String(selectedStaff.annual_entitlement ?? 30) });
   }, [selectedStaff, set]);
 
-  // Auto-compute date of return when departure + days change
+  // Auto-compute return date — skip on first mount (avoids overwriting edit data).
+  const skipDateCalc = useRef(true);
   useEffect(() => {
+    if (skipDateCalc.current) { skipDateCalc.current = false; return; }
     const days = Number(form.daysRequired);
     if (!form.dateDeparture || !days || days <= 0) return;
     if (!isWorkingDay(form.dateDeparture)) return;
@@ -180,25 +380,27 @@ function ManualEntryTab({ allStaff, supervisors, approvingAuthorities, onSuccess
   const totalLeaveDue = (Number(form.previousYearApproved) || 0) + (Number(form.currentYearEntitlement) || 0);
   const balanceOfLeave = Math.max(0, totalLeaveDue - (Number(form.daysAlreadyTaken) || 0));
 
-  const filteredStaff = allStaff.filter((s) =>
-    staffSearch === "" ||
-    s.name.toLowerCase().includes(staffSearch.toLowerCase()) ||
-    s.rank.toLowerCase().includes(staffSearch.toLowerCase())
+  const filteredStaff = allStaff.filter(
+    (s) =>
+      staffSearch === "" ||
+      s.name.toLowerCase().includes(staffSearch.toLowerCase()) ||
+      s.rank.toLowerCase().includes(staffSearch.toLowerCase())
   );
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     if (!form.staffId) { setError("Please select a staff member."); return; }
+    if (!form.applicantDate) { setError("Please enter the date the applicant signed the form."); return; }
     if (!form.daysRequired || !form.dateDeparture || !form.dateReturn) {
       setError("Days required, date of departure, and date of return are all required.");
       return;
     }
     if (!form.leaveAddress) { setError("Leave address is required."); return; }
 
-    setLoading(true);
-    const result = await submitManualEntry({
+    const input = {
       staffId: form.staffId,
+      applicantDate: form.applicantDate,
       previousYearApproved: Number(form.previousYearApproved) || 0,
       currentYearEntitlement: Number(form.currentYearEntitlement) || 0,
       daysAlreadyTaken: Number(form.daysAlreadyTaken) || 0,
@@ -219,19 +421,35 @@ function ManualEntryTab({ allStaff, supervisors, approvingAuthorities, onSuccess
       branchHeadApprovedDate: form.branchHeadDate,
       daysApproved: form.daysApproved ? Number(form.daysApproved) : null,
       leaveAdvanceAmount: form.leaveAdvanceAmount ? Number(form.leaveAdvanceAmount) : null,
-    });
+    };
+
+    setLoading(true);
+    const result = editRecord
+      ? await updateManualEntry(editRecord.id, input)
+      : await submitManualEntry(input);
     setLoading(false);
+
     if (!result.success) {
       setError(result.error ?? "Something went wrong.");
     } else {
-      setForm(emptyForm);
-      setStaffSearch("");
-      onSuccess(result.id);
+      if (!editRecord) { setForm(emptyForm); setStaffSearch(""); }
+      onSuccess(result.id, !!editRecord);
     }
   }
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+      {editRecord && (
+        <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+          Editing entry for{" "}
+          <span className="font-semibold">{editRecord.staffName}</span>
+          {" · "}
+          <button type="button" onClick={onCancel} className="underline text-blue-600 hover:text-blue-800">
+            Cancel
+          </button>
+        </div>
+      )}
+
       {/* ── Staff Selection ── */}
       <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
         <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Applicant</h3>
@@ -272,7 +490,11 @@ function ManualEntryTab({ allStaff, supervisors, approvingAuthorities, onSuccess
             <div className="rounded-md border border-green-200 bg-green-50 px-4 py-2 text-sm text-green-800">
               <span className="font-semibold">{selectedStaff.name}</span>{" "}
               · {selectedStaff.rank} · {selectedStaff.posting_branch}
-              <button type="button" className="ml-3 text-xs text-green-600 underline" onClick={() => set({ staffId: "" })}>
+              <button
+                type="button"
+                className="ml-3 text-xs text-green-600 underline"
+                onClick={() => set({ staffId: "" })}
+              >
                 Change
               </button>
             </div>
@@ -371,6 +593,26 @@ function ManualEntryTab({ allStaff, supervisors, approvingAuthorities, onSuccess
         </div>
       </div>
 
+      {/* ── Section 8: Applicant Signature Date ── */}
+      <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+        <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">8. Applicant Signature</h3>
+        <div className="max-w-xs">
+          <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="applicantDate">
+            Date <span className="text-red-500">*</span>
+          </label>
+          <input
+            id="applicantDate"
+            type="date"
+            className={inputClasses}
+            value={form.applicantDate}
+            onChange={(e) => set({ applicantDate: e.target.value })}
+          />
+          <p className="mt-1 text-xs text-slate-400">
+            Enter the date the applicant signed the original paper form.
+          </p>
+        </div>
+      </div>
+
       {/* ── Section 9: Supervisor ── */}
       <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
         <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">9. Immediate Supervisor</h3>
@@ -412,6 +654,9 @@ function ManualEntryTab({ allStaff, supervisors, approvingAuthorities, onSuccess
                 <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="supvDate">Date</label>
                 <input id="supvDate" type="date" className={inputClasses} value={form.supervisorDate}
                   onChange={(e) => set({ supervisorDate: e.target.value })} />
+                <p className="mt-1 text-xs text-slate-400">
+                  Enter the date the supervisor signed the original paper form.
+                </p>
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="supvComments">
@@ -468,8 +713,10 @@ function ManualEntryTab({ allStaff, supervisors, approvingAuthorities, onSuccess
                         Leave Advance (days){" "}
                         <span className="text-xs font-normal text-slate-400">(optional)</span>
                       </label>
-                      <input id="leaveAdv" type="number" min={0} className={inputClasses} placeholder="Leave blank if none"
-                        value={form.leaveAdvanceAmount} onChange={(e) => set({ leaveAdvanceAmount: e.target.value })} />
+                      <input id="leaveAdv" type="number" min={0} className={inputClasses}
+                        placeholder="Leave blank if none"
+                        value={form.leaveAdvanceAmount}
+                        onChange={(e) => set({ leaveAdvanceAmount: e.target.value })} />
                     </div>
                   </>
                 )}
@@ -477,6 +724,9 @@ function ManualEntryTab({ allStaff, supervisors, approvingAuthorities, onSuccess
                   <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="bhDate">Date</label>
                   <input id="bhDate" type="date" className={inputClasses} value={form.branchHeadDate}
                     onChange={(e) => set({ branchHeadDate: e.target.value })} />
+                  <p className="mt-1 text-xs text-slate-400">
+                    Enter the date the approving authority signed the original paper form.
+                  </p>
                 </div>
                 <div className="sm:col-span-2">
                   <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="bhComments">
@@ -496,13 +746,29 @@ function ManualEntryTab({ allStaff, supervisors, approvingAuthorities, onSuccess
       )}
 
       <div className="flex justify-end gap-3">
-        <button type="button" onClick={() => { setForm(emptyForm); setStaffSearch(""); setError(null); }}
-          className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-light">
-          Reset
-        </button>
-        <button type="submit" disabled={loading}
-          className="rounded-md bg-brand-dark px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-mid disabled:opacity-60">
-          {loading ? "Saving…" : "Save Manual Entry"}
+        {editRecord ? (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-light"
+          >
+            Cancel
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => { setForm(emptyForm); setStaffSearch(""); setError(null); }}
+            className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-light"
+          >
+            Reset
+          </button>
+        )}
+        <button
+          type="submit"
+          disabled={loading}
+          className="rounded-md bg-brand-dark px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-mid disabled:opacity-60"
+        >
+          {loading ? "Saving…" : editRecord ? "Save Changes" : "Save Manual Entry"}
         </button>
       </div>
     </form>
@@ -510,42 +776,67 @@ function ManualEntryTab({ allStaff, supervisors, approvingAuthorities, onSuccess
 }
 
 // ── Main ScribeDashboard ──────────────────────────────────────────────────────
+
+type TabId = "my-requests" | "my-entries" | "manual";
+
 interface ScribeDashboardProps {
   myRequests: LeaveRequestRow[];
   allStaff: StaffBasic[];
   supervisors: StaffOption[];
   approvingAuthorities: StaffOption[];
-  myStaffId: string;
+  manualEntries: ManualEntryFull[];
+  scribeId: string;
+  scribeName: string;
 }
 
 export function ScribeDashboard({
-  myRequests, allStaff, supervisors, approvingAuthorities,
+  myRequests, allStaff, supervisors, approvingAuthorities, manualEntries,
 }: ScribeDashboardProps) {
   const router = useRouter();
   const params = useSearchParams();
-  const initialTab = params.get("tab") === "manual" ? "manual" : "my-requests";
-  const [activeTab, setActiveTab] = useState<"my-requests" | "manual">(initialTab);
+  const initialTab: TabId = params.get("tab") === "manual" ? "manual" : "my-requests";
+  const [activeTab, setActiveTab] = useState<TabId>(initialTab);
+  const [editRecord, setEditRecord] = useState<ManualEntryFull | null>(null);
   const [successId, setSuccessId] = useState<string | null>(null);
+  const [successIsEdit, setSuccessIsEdit] = useState(false);
 
-  function handleSuccess(id: string) {
+  function handleFormSuccess(id: string, isEdit: boolean) {
     setSuccessId(id);
-    setActiveTab("my-requests");
+    setSuccessIsEdit(isEdit);
+    setEditRecord(null);
+    setActiveTab("my-entries");
     router.refresh();
-    setTimeout(() => setSuccessId(null), 5000);
+    setTimeout(() => setSuccessId(null), 6000);
   }
+
+  function handleEdit(rec: ManualEntryFull) {
+    setEditRecord(rec);
+    setActiveTab("manual");
+  }
+
+  function handleCancel() {
+    setEditRecord(null);
+    setActiveTab("my-entries");
+  }
+
+  const tabs: { id: TabId; label: string }[] = [
+    { id: "my-requests", label: "My Requests" },
+    { id: "my-entries", label: `My Entries${manualEntries.length > 0 ? ` (${manualEntries.length})` : ""}` },
+    { id: "manual", label: editRecord ? "Edit Entry" : "Manual Entry" },
+  ];
 
   return (
     <div className="flex flex-col gap-6">
       {/* Tab Bar */}
-      <div className="flex gap-1 rounded-lg border border-slate-200 bg-white p-1 shadow-sm w-fit">
-        {([
-          { id: "my-requests", label: "My Requests" },
-          { id: "manual", label: "Manual Entry" },
-        ] as const).map((tab) => (
+      <div className="flex gap-1 rounded-lg border border-slate-200 bg-white p-1 shadow-sm w-fit flex-wrap">
+        {tabs.map((tab) => (
           <button
             key={tab.id}
             type="button"
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => {
+              if (tab.id !== "manual") setEditRecord(null);
+              setActiveTab(tab.id);
+            }}
             className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${
               activeTab === tab.id
                 ? "bg-brand-dark text-white"
@@ -559,20 +850,33 @@ export function ScribeDashboard({
 
       {successId && (
         <div className="rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-800 flex items-center justify-between">
-          <span>Manual entry saved.{" "}
-            <Link href={`/print/${successId}`} className="font-semibold underline">Print form →</Link>
+          <span>
+            {successIsEdit ? "Entry updated." : "Manual entry saved."}{" "}
+            <Link href={`/print/${successId}`} target="_blank" className="font-semibold underline">
+              View form →
+            </Link>
           </span>
-          <button type="button" onClick={() => setSuccessId(null)} className="text-green-600 hover:text-green-800">✕</button>
+          <button type="button" onClick={() => setSuccessId(null)} className="text-green-600 hover:text-green-800">
+            ✕
+          </button>
         </div>
       )}
 
       {activeTab === "my-requests" && <MyRequestsTab requests={myRequests} />}
+
+      {activeTab === "my-entries" && (
+        <MyEntriesTab entries={manualEntries} onEdit={handleEdit} />
+      )}
+
       {activeTab === "manual" && (
         <ManualEntryTab
+          key={editRecord?.id ?? "new"}
           allStaff={allStaff}
           supervisors={supervisors}
           approvingAuthorities={approvingAuthorities}
-          onSuccess={handleSuccess}
+          editRecord={editRecord}
+          onSuccess={handleFormSuccess}
+          onCancel={handleCancel}
         />
       )}
     </div>

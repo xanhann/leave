@@ -6,6 +6,7 @@ import type { WorkflowStatus, ApprovalStatus } from "@/types/database";
 
 export type ManualEntryInput = {
   staffId: string;
+  applicantDate: string; // Section 8 — date the applicant signed the paper form
   previousYearApproved: number;
   currentYearEntitlement: number;
   daysAlreadyTaken: number;
@@ -32,6 +33,43 @@ export type ManualEntryInput = {
 
 export type ManualEntryResult = { success: true; id: string } | { success: false; error: string };
 
+function deriveStatus(input: ManualEntryInput): WorkflowStatus {
+  if (input.supervisorApprovalStatus === "rejected") return "rejected";
+  if (input.supervisorApprovalStatus === "pending") return "pending_supervisor";
+  if (input.branchHeadApprovalStatus === "approved") return "approved";
+  if (input.branchHeadApprovalStatus === "rejected") return "rejected";
+  return "pending_branch_head";
+}
+
+function buildPayload(input: ManualEntryInput, status: WorkflowStatus) {
+  return {
+    staff_id: input.staffId,
+    date_submitted: input.applicantDate || new Date().toISOString().split("T")[0],
+    previous_year_approved: input.previousYearApproved,
+    current_year_entitlement: input.currentYearEntitlement,
+    days_already_taken: input.daysAlreadyTaken,
+    days_required: input.daysRequired,
+    date_departure: input.dateDeparture,
+    date_return: input.dateReturn,
+    leave_address: input.leaveAddress,
+    phone_no: input.phoneNo || null,
+    cell_phone: input.cellPhone || null,
+    status,
+    selected_supervisor_id: input.selectedSupervisorId || null,
+    supervisor_approval_status: input.supervisorApprovalStatus,
+    supervisor_comments: input.supervisorComments || null,
+    supervisor_approved_date: input.supervisorApprovedDate || null,
+    recommendation_days: input.recommendationDays,
+    selected_approving_authority_id: input.selectedApprovingAuthorityId || null,
+    branch_head_approval_status: input.branchHeadApprovalStatus,
+    branch_head_comments: input.branchHeadComments || null,
+    branch_head_approved_date: input.branchHeadApprovedDate || null,
+    days_approved: input.daysApproved,
+    leave_advance_amount: input.leaveAdvanceAmount,
+    entry_method: "manual" as const,
+  };
+}
+
 export async function submitManualEntry(input: ManualEntryInput): Promise<ManualEntryResult> {
   const authClient = await createAuthServerClient();
   const { data: { user } } = await authClient.auth.getUser();
@@ -45,50 +83,46 @@ export async function submitManualEntry(input: ManualEntryInput): Promise<Manual
     .single();
   if (!me || me.role !== "scribe") return { success: false, error: "Not authorised." };
 
-  // Derive overall workflow status from supervisor/BH approval statuses.
-  let status: WorkflowStatus;
-  if (input.supervisorApprovalStatus === "rejected") {
-    status = "rejected";
-  } else if (input.supervisorApprovalStatus === "pending") {
-    status = "pending_supervisor";
-  } else if (input.branchHeadApprovalStatus === "approved") {
-    status = "approved";
-  } else if (input.branchHeadApprovalStatus === "rejected") {
-    status = "rejected";
-  } else {
-    status = "pending_branch_head";
-  }
+  const status = deriveStatus(input);
 
   const { data, error } = await db
     .from("leave_requests")
     .insert({
-      staff_id: input.staffId,
-      previous_year_approved: input.previousYearApproved,
-      current_year_entitlement: input.currentYearEntitlement,
-      days_already_taken: input.daysAlreadyTaken,
-      days_required: input.daysRequired,
-      date_departure: input.dateDeparture,
-      date_return: input.dateReturn,
-      leave_address: input.leaveAddress,
-      phone_no: input.phoneNo || null,
-      cell_phone: input.cellPhone || null,
-      status,
-      selected_supervisor_id: input.selectedSupervisorId || null,
-      supervisor_approval_status: input.supervisorApprovalStatus,
-      supervisor_comments: input.supervisorComments || null,
-      supervisor_approved_date: input.supervisorApprovedDate || null,
-      recommendation_days: input.recommendationDays,
-      selected_approving_authority_id: input.selectedApprovingAuthorityId || null,
-      branch_head_approval_status: input.branchHeadApprovalStatus,
-      branch_head_comments: input.branchHeadComments || null,
-      branch_head_approved_date: input.branchHeadApprovedDate || null,
-      days_approved: input.daysApproved,
-      leave_advance_amount: input.leaveAdvanceAmount,
-      entry_method: "manual",
+      ...buildPayload(input, status),
+      created_by_id: me.id,
+      scribe_created_at: new Date().toISOString(),
     })
     .select("id")
     .single();
 
   if (error) return { success: false, error: error.message };
   return { success: true, id: data.id };
+}
+
+export async function updateManualEntry(requestId: string, input: ManualEntryInput): Promise<ManualEntryResult> {
+  const authClient = await createAuthServerClient();
+  const { data: { user } } = await authClient.auth.getUser();
+  if (!user) return { success: false, error: "Not authenticated." };
+
+  const db = createServerClient();
+  const { data: me } = await db
+    .from("staff")
+    .select("id, name, role")
+    .eq("auth_user_id", user.id)
+    .single();
+  if (!me || me.role !== "scribe") return { success: false, error: "Not authorised." };
+
+  const status = deriveStatus(input);
+
+  const { error } = await db
+    .from("leave_requests")
+    .update({
+      ...buildPayload(input, status),
+      last_edited_by: me.name,
+      last_edited_at: new Date().toISOString(),
+    })
+    .eq("id", requestId);
+
+  if (error) return { success: false, error: error.message };
+  return { success: true, id: requestId };
 }

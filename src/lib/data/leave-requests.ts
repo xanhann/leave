@@ -2,6 +2,37 @@ import "server-only";
 import { createServerClient } from "@/lib/supabase/server-client";
 import type { LeaveRequestRow, LeaveRequestWithApplicant, PreviousLeave, StaffRow } from "@/types/database";
 
+export type ManualEntryFull = LeaveRequestRow & {
+  staffName: string;
+  staffRank: string;
+  staffPostingBranch: string;
+};
+
+export async function getManualEntriesForScribe(scribeId: string): Promise<ManualEntryFull[]> {
+  const supabase = createServerClient();
+  const { data: requests, error } = await supabase
+    .from("leave_requests")
+    .select("*")
+    .eq("entry_method", "manual")
+    .eq("created_by_id", scribeId)
+    .order("scribe_created_at", { ascending: false });
+  if (error) throw error;
+  if (!requests || requests.length === 0) return [];
+
+  const staffIds = [...new Set(requests.map((r) => r.staff_id).filter((id): id is string => id !== null))];
+  const { data: staffData } = staffIds.length > 0
+    ? await supabase.from("staff").select("id, name, rank, posting_branch").in("id", staffIds)
+    : { data: [] };
+
+  const staffMap = new Map((staffData ?? []).map((s) => [s.id, s]));
+  return requests.map((r) => ({
+    ...r,
+    staffName: r.staff_id ? (staffMap.get(r.staff_id)?.name ?? "Unknown") : "Unknown",
+    staffRank: r.staff_id ? (staffMap.get(r.staff_id)?.rank ?? "") : "",
+    staffPostingBranch: r.staff_id ? (staffMap.get(r.staff_id)?.posting_branch ?? "") : "",
+  }));
+}
+
 export async function getLeaveRequestsForStaff(staffId: string): Promise<LeaveRequestRow[]> {
   const supabase = createServerClient();
   const { data, error } = await supabase

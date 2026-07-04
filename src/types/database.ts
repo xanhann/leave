@@ -53,6 +53,10 @@ export type LeaveRequestRow = {
   days_approved: number | null;
   leave_advance_amount: number | null;
   entry_method: "digital" | "manual";
+  created_by_id: string | null;
+  scribe_created_at: string | null;
+  last_edited_by: string | null;
+  last_edited_at: string | null;
 };
 
 export type StaffWithBalance = StaffRow & {
@@ -128,6 +132,10 @@ export type Database = {
             | "leave_advance_amount"
             | "cell_phone"
             | "entry_method"
+            | "created_by_id"
+            | "scribe_created_at"
+            | "last_edited_by"
+            | "last_edited_at"
           >
         > &
           Pick<
