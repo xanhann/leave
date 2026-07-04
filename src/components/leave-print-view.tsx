@@ -267,9 +267,11 @@ export function LeavePrintView({ data, totalLeaveDue, balanceOfLeave, official }
       if (!el) return;
       const h = el.scrollHeight;
       if (h > 0) {
-        // 0.93 safety factor leaves room for screen/print rendering differences;
-        // space-between distributes the residual as equal section gaps.
-        setScale((PRINT_H / h) * 0.93);
+        // 0.88 safety factor — content fills ~88% of printable height so that
+        // space-between produces visible section gaps (~14 px each) and
+        // the 40 px bottom padding in print CSS keeps Block 7 well clear of
+        // the page edge (print font metrics can differ from screen measurement).
+        setScale((PRINT_H / h) * 0.88);
       }
     };
     // Wait for web fonts so the measurement reflects real glyph widths/heights.
@@ -287,7 +289,7 @@ export function LeavePrintView({ data, totalLeaveDue, balanceOfLeave, official }
       if (!el || !form) return;
       const h = el.scrollHeight;
       if (h > 0) {
-        form.style.fontSize = `${BASE * ((PRINT_H / h) * 0.93)}px`;
+        form.style.fontSize = `${BASE * ((PRINT_H / h) * 0.88)}px`;
       }
     };
     window.addEventListener("beforeprint", handleBeforePrint);
