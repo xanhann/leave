@@ -267,8 +267,9 @@ export function LeavePrintView({ data, totalLeaveDue, balanceOfLeave, official }
       if (!el) return;
       const h = el.scrollHeight;
       if (h > 0) {
-        // 0.97 safety factor absorbs sub-pixel rounding; space-between fills the residual.
-        setScale((PRINT_H / h) * 0.97);
+        // 0.93 safety factor leaves room for screen/print rendering differences;
+        // space-between distributes the residual as equal section gaps.
+        setScale((PRINT_H / h) * 0.93);
       }
     };
     // Wait for web fonts so the measurement reflects real glyph widths/heights.
@@ -286,7 +287,7 @@ export function LeavePrintView({ data, totalLeaveDue, balanceOfLeave, official }
       if (!el || !form) return;
       const h = el.scrollHeight;
       if (h > 0) {
-        form.style.fontSize = `${BASE * ((PRINT_H / h) * 0.97)}px`;
+        form.style.fontSize = `${BASE * ((PRINT_H / h) * 0.93)}px`;
       }
     };
     window.addEventListener("beforeprint", handleBeforePrint);

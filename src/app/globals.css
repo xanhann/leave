@@ -61,6 +61,13 @@ body {
     print-color-adjust: exact;
   }
 
+  /* Prevent flex-shrink from compressing any section block — each block
+     keeps its natural height so Section 10 (the last block) is never
+     squashed or pushed past the page boundary. */
+  #leave-print-view > div {
+    flex-shrink: 0;
+  }
+
   .no-print {
     display: none !important;
   }
