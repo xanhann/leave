@@ -262,18 +262,36 @@ export function LeavePrintView({ data, totalLeaveDue, balanceOfLeave, official }
     : "";
 
   useEffect(() => {
-    const el = measureRef.current;
-    if (!el) return;
-    const h = el.scrollHeight;
-    if (h > 0) {
-      // Scale so content fills the full printable height.
-      // A tiny safety factor (0.97) absorbs sub-pixel rounding and ensures
-      // nothing overflows to a second page; justify-between absorbs the residual.
-      setScale((PRINT_H / h) * 0.97);
-    }
+    const doMeasure = () => {
+      const el = measureRef.current;
+      if (!el) return;
+      const h = el.scrollHeight;
+      if (h > 0) {
+        // 0.97 safety factor absorbs sub-pixel rounding; space-between fills the residual.
+        setScale((PRINT_H / h) * 0.97);
+      }
+    };
+    // Wait for web fonts so the measurement reflects real glyph widths/heights.
+    document.fonts.ready.then(doMeasure);
   // Re-measure whenever the data changes (different requests have different content lengths).
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data.staffId, totalLeaveDue, balanceOfLeave, official?.daysApproved]);
+
+  // Re-apply the scale directly to the DOM just before the browser takes its
+  // print snapshot, bypassing React's asynchronous state update cycle.
+  useEffect(() => {
+    const handleBeforePrint = () => {
+      const el = measureRef.current;
+      const form = document.getElementById("leave-print-view");
+      if (!el || !form) return;
+      const h = el.scrollHeight;
+      if (h > 0) {
+        form.style.fontSize = `${BASE * ((PRINT_H / h) * 0.97)}px`;
+      }
+    };
+    window.addEventListener("beforeprint", handleBeforePrint);
+    return () => window.removeEventListener("beforeprint", handleBeforePrint);
+  }, []);
 
   const sharedProps = { data, totalLeaveDue, balanceOfLeave, official, recText };
   const scaledFont = `${BASE * scale}px`;
