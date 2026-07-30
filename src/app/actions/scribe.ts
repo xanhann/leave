@@ -114,15 +114,27 @@ export async function updateManualEntry(requestId: string, input: ManualEntryInp
 
   const status = deriveStatus(input);
 
-  const { error } = await db
+  // Scope the update to a manual entry this scribe created. Without these two
+  // filters any scribe could pass an arbitrary request id and overwrite someone
+  // else's request — including an approved digital one.
+  const { data: updated, error } = await db
     .from("leave_requests")
     .update({
       ...buildPayload(input, status),
       last_edited_by: me.name,
       last_edited_at: new Date().toISOString(),
     })
-    .eq("id", requestId);
+    .eq("id", requestId)
+    .eq("entry_method", "manual")
+    .eq("created_by_id", me.id)
+    .select("id");
 
   if (error) return { success: false, error: error.message };
+  if (!updated || updated.length === 0) {
+    return {
+      success: false,
+      error: "Entry not found, or it was not created by you. You can only edit your own manual entries.",
+    };
+  }
   return { success: true, id: requestId };
 }

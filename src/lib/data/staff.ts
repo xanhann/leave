@@ -61,6 +61,28 @@ export async function getStaffRole(authUserId: string): Promise<StaffRole | null
   return (data?.role as StaffRole) ?? null;
 }
 
+// Days of approved leave a staff member has taken in a given calendar year.
+// Single source of truth — the leave request action and every dashboard that
+// displays a balance must agree on this number, so they all call through here.
+export async function getDaysAlreadyTaken(
+  staffId: string,
+  year: number = new Date().getFullYear()
+): Promise<number> {
+  const supabase = createServerClient();
+  const { data } = await supabase
+    .from("leave_requests")
+    .select("days_approved, days_required")
+    .eq("staff_id", staffId)
+    .eq("status", "approved")
+    .gte("date_departure", `${year}-01-01`)
+    .lt("date_departure", `${year + 1}-01-01`);
+
+  return (data ?? []).reduce(
+    (sum, row) => sum + (row.days_approved ?? row.days_required ?? 0),
+    0
+  );
+}
+
 export async function getStaffForUser(authUserId: string): Promise<StaffWithBalance | null> {
   const supabase = createServerClient();
 
@@ -72,18 +94,7 @@ export async function getStaffForUser(authUserId: string): Promise<StaffWithBala
 
   if (error || !staff) return null;
 
-  const currentYear = new Date().getFullYear();
-  const { data: approved } = await supabase
-    .from("leave_requests")
-    .select("days_approved, days_required")
-    .eq("staff_id", staff.id)
-    .eq("status", "approved")
-    .gte("date_departure", `${currentYear}-01-01`);
-
-  const daysAlreadyTaken = (approved ?? []).reduce(
-    (sum, row) => sum + (row.days_approved ?? row.days_required ?? 0),
-    0
-  );
+  const daysAlreadyTaken = await getDaysAlreadyTaken(staff.id);
 
   return { ...staff, daysAlreadyTaken };
 }
@@ -98,7 +109,8 @@ export async function getStaffList(): Promise<StaffWithBalance[]> {
       .from("leave_requests")
       .select("staff_id, days_approved, days_required")
       .eq("status", "approved")
-      .gte("date_departure", `${currentYear}-01-01`),
+      .gte("date_departure", `${currentYear}-01-01`)
+      .lt("date_departure", `${currentYear + 1}-01-01`),
   ]);
 
   if (staffResult.error) throw staffResult.error;

@@ -116,14 +116,10 @@ export function LeaveRequestForm({ staff, supervisors }: LeaveRequestFormProps) 
     setSubmitError(null);
 
     const result = await submitLeaveRequest({
-      staffId: formData.staffId,
       selectedSupervisorId,
       previousYearApproved: toNumber(formData.previousYearLeave),
-      currentYearEntitlement: toNumber(formData.currentYearLeave),
-      daysAlreadyTaken: toNumber(formData.daysAlreadyTaken),
       daysRequired: toNumber(formData.daysRequired),
       dateDeparture: formData.dateOfDeparture,
-      dateReturn: computedDateOfReturn,
       leaveAddress: formData.leaveAddress,
       phoneNo: formData.phoneNo,
       cellPhone: formData.cellPhone,
@@ -244,26 +240,30 @@ export function LeaveRequestForm({ staff, supervisors }: LeaveRequestFormProps) 
         title="Leave Entitlement"
         description="Total leave due and balance are calculated automatically. Days already taken are summed from your approved leave history."
       >
-        <FormField label="Previous Year (if any approved)" htmlFor="previousYearLeave">
+        <FormField
+          label="Previous Year (if any approved)"
+          htmlFor="previousYearLeave"
+          hint={`Carried-over days, if any. Cannot exceed ${staff.annual_entitlement}.`}
+        >
           <input
             id="previousYearLeave"
             type="number"
             min={0}
+            max={staff.annual_entitlement}
             className={inputClasses}
             value={formData.previousYearLeave}
             onChange={(e) => updateField("previousYearLeave", e.target.value)}
           />
         </FormField>
 
-        <FormField label="Current Year" htmlFor="currentYearLeave">
-          <input
-            id="currentYearLeave"
-            type="number"
-            min={0}
-            className={inputClasses}
-            value={formData.currentYearLeave}
-            onChange={(e) => updateField("currentYearLeave", e.target.value)}
-          />
+        <FormField
+          label="Current Year"
+          htmlFor="currentYearLeave"
+          hint="From your staff record."
+        >
+          <div id="currentYearLeave" className={readOnlyClasses}>
+            {staff.annual_entitlement} day{staff.annual_entitlement === 1 ? "" : "s"}
+          </div>
         </FormField>
 
         <FormField label="Total Leave Due" htmlFor="totalLeaveDue" hint="Previous year + current year">

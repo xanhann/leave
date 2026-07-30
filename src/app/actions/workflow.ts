@@ -28,21 +28,33 @@ async function getCurrentStaff() {
   return data ?? null;
 }
 
+// The day limits the client modals enforce (recommendation ≤ days requested,
+// approval ≤ recommendation) must also hold here, so both guards return the
+// figures needed to re-check them server-side.
+type RequestGuard =
+  | { ok: true; daysRequired: number; recommendationDays: number | null }
+  | { ok: false; error: string };
+
+function toWholeNumber(value: unknown): number | null {
+  const n = Math.trunc(Number(value));
+  return Number.isFinite(n) ? n : null;
+}
+
 // Checks that the request's stored selected_supervisor_id matches the caller.
 async function verifyApplicantSupervisor(
   db: ReturnType<typeof createServerClient>,
   requestId: string,
   supervisorId: string
-) {
+): Promise<RequestGuard> {
   const { data: req } = await db
     .from("leave_requests")
-    .select("selected_supervisor_id")
+    .select("selected_supervisor_id, days_required, recommendation_days")
     .eq("id", requestId)
     .single();
-  if (!req) return "Request not found.";
+  if (!req) return { ok: false, error: "Request not found." };
   if (req.selected_supervisor_id !== supervisorId)
-    return "You are not the assigned supervisor for this request.";
-  return null;
+    return { ok: false, error: "You are not the assigned supervisor for this request." };
+  return { ok: true, daysRequired: req.days_required, recommendationDays: req.recommendation_days };
 }
 
 // Checks that the request's stored selected_approving_authority_id matches the caller.
@@ -50,16 +62,16 @@ async function verifyApplicantBranchHead(
   db: ReturnType<typeof createServerClient>,
   requestId: string,
   branchHeadId: string
-) {
+): Promise<RequestGuard> {
   const { data: req } = await db
     .from("leave_requests")
-    .select("selected_approving_authority_id")
+    .select("selected_approving_authority_id, days_required, recommendation_days")
     .eq("id", requestId)
     .single();
-  if (!req) return "Request not found.";
+  if (!req) return { ok: false, error: "Request not found." };
   if (req.selected_approving_authority_id !== branchHeadId)
-    return "You are not the assigned approving authority for this request.";
-  return null;
+    return { ok: false, error: "You are not the assigned approving authority for this request." };
+  return { ok: true, daysRequired: req.days_required, recommendationDays: req.recommendation_days };
 }
 
 // ─── supervisor actions ───────────────────────────────────────────────────────
@@ -74,9 +86,6 @@ export async function approveBySupervisor(
   if (!me || me.role !== "supervisor")
     return { success: false, error: "Not authorised." };
 
-  if (recommendationDays <= 0)
-    return { success: false, error: "Recommended number of days must be greater than zero." };
-
   // Safety: a supervisor cannot route a request to themselves.
   if (selectedApprovingAuthorityId === me.id)
     return {
@@ -86,8 +95,27 @@ export async function approveBySupervisor(
     };
 
   const db = createServerClient();
-  const authErr = await verifyApplicantSupervisor(db, requestId, me.id);
-  if (authErr) return { success: false, error: authErr };
+
+  // The chosen approving authority must exist and hold that role.
+  const { data: authority } = await db
+    .from("staff")
+    .select("id, role")
+    .eq("id", selectedApprovingAuthorityId)
+    .single();
+  if (!authority || authority.role !== "branch_head")
+    return { success: false, error: "Please select a valid Approving Authority." };
+
+  const guard = await verifyApplicantSupervisor(db, requestId, me.id);
+  if (!guard.ok) return { success: false, error: guard.error };
+
+  const days = toWholeNumber(recommendationDays);
+  if (days === null || days < 1)
+    return { success: false, error: "Recommended number of days must be greater than zero." };
+  if (days > guard.daysRequired)
+    return {
+      success: false,
+      error: `Recommended days cannot exceed the ${guard.daysRequired} day(s) requested.`,
+    };
 
   const { error } = await db
     .from("leave_requests")
@@ -97,7 +125,7 @@ export async function approveBySupervisor(
       supervisor_approval_status: "approved",
       supervisor_comments: comments || null,
       supervisor_approved_date: new Date().toISOString(),
-      recommendation_days: recommendationDays,
+      recommendation_days: days,
     })
     .eq("id", requestId)
     .eq("status", "pending_supervisor");
@@ -115,8 +143,8 @@ export async function rejectBySupervisor(
     return { success: false, error: "Not authorised." };
 
   const db = createServerClient();
-  const authErr = await verifyApplicantSupervisor(db, requestId, me.id);
-  if (authErr) return { success: false, error: authErr };
+  const guard = await verifyApplicantSupervisor(db, requestId, me.id);
+  if (!guard.ok) return { success: false, error: guard.error };
 
   const { error } = await db
     .from("leave_requests")
@@ -146,8 +174,30 @@ export async function approveByBranchHead(
     return { success: false, error: "Not authorised." };
 
   const db = createServerClient();
-  const authErr = await verifyApplicantBranchHead(db, requestId, me.id);
-  if (authErr) return { success: false, error: authErr };
+  const guard = await verifyApplicantBranchHead(db, requestId, me.id);
+  if (!guard.ok) return { success: false, error: guard.error };
+
+  // Approved days may not exceed the supervisor's recommendation, or the days
+  // requested when no recommendation was recorded.
+  const maxDays = guard.recommendationDays ?? guard.daysRequired;
+  const days = toWholeNumber(daysApproved);
+  if (days === null || days < 1)
+    return { success: false, error: "Days approved must be greater than zero." };
+  if (days > maxDays)
+    return {
+      success: false,
+      error:
+        guard.recommendationDays != null
+          ? `Days approved cannot exceed the supervisor's recommendation of ${maxDays} day(s).`
+          : `Days approved cannot exceed the ${maxDays} day(s) requested.`,
+    };
+
+  let advance: number | null = null;
+  if (leaveAdvanceAmount != null) {
+    advance = toWholeNumber(leaveAdvanceAmount);
+    if (advance === null || advance < 0)
+      return { success: false, error: "Leave advance must be zero or greater." };
+  }
 
   const { error } = await db
     .from("leave_requests")
@@ -156,13 +206,13 @@ export async function approveByBranchHead(
       branch_head_approval_status: "approved",
       branch_head_comments: comments || null,
       branch_head_approved_date: new Date().toISOString(),
-      days_approved: daysApproved,
-      leave_advance_amount: leaveAdvanceAmount,
+      days_approved: days,
+      leave_advance_amount: advance,
     })
     .eq("id", requestId)
     .eq("status", "pending_branch_head");
 
-  if (!error) await notifyStaffApproved(requestId, daysApproved, leaveAdvanceAmount);
+  if (!error) await notifyStaffApproved(requestId, days, advance);
   return error ? { success: false, error: error.message } : { success: true };
 }
 
@@ -175,8 +225,8 @@ export async function rejectByBranchHead(
     return { success: false, error: "Not authorised." };
 
   const db = createServerClient();
-  const authErr = await verifyApplicantBranchHead(db, requestId, me.id);
-  if (authErr) return { success: false, error: authErr };
+  const guard = await verifyApplicantBranchHead(db, requestId, me.id);
+  if (!guard.ok) return { success: false, error: guard.error };
 
   const { error } = await db
     .from("leave_requests")

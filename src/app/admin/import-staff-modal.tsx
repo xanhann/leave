@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import type { CellValue, Row } from "exceljs";
 import { createStaff, checkExistingEmails } from "@/app/actions/admin";
 import { rankToRole } from "@/lib/rank-to-role";
 import { inputClasses } from "@/components/form-field";
@@ -17,8 +18,37 @@ const ALLOWED_RANKS = [
   "DAG",
 ];
 
+// Headers that must be present for the file to be parseable at all. The
+// optional columns degrade to their defaults when absent.
+const REQUIRED_HEADERS = [
+  "Full Name",
+  "Rank",
+  "Email Address",
+  "Annual Leave Entitlement (days)",
+];
+
 const TEMP_PASSWORD = "P@ssw0rd123";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Flattens any ExcelJS cell value to a trimmed string. Cells pasted from other
+// workbooks arrive as rich text, formula, or hyperlink objects rather than
+// primitives, and stringifying those directly yields "[object Object]".
+function cellText(value: CellValue): string {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "string") return value.trim();
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  if (typeof value === "object") {
+    if ("richText" in value && Array.isArray(value.richText)) {
+      return value.richText.map((part) => part.text ?? "").join("").trim();
+    }
+    if ("text" in value && typeof value.text === "string") return value.text.trim();
+    if ("result" in value) return cellText(value.result as CellValue);
+    // Unevaluated formula or error cell — no usable value.
+    return "";
+  }
+  return "";
+}
 
 type ParsedRow = {
   index: number;
@@ -64,30 +94,71 @@ export function ImportStaffModal({ onClose }: Props) {
     setPhase({ type: "checking" });
 
     try {
-      const XLSX = await import("xlsx");
-      const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: "array" });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const raw = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, {
-        defval: "",
-        raw: false,
+      const ExcelJS = await import("exceljs");
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(await file.arrayBuffer());
+
+      const ws = wb.worksheets[0];
+      if (!ws) {
+        setFileError("That file contains no worksheets. Use the downloaded template.");
+        setPhase({ type: "idle" });
+        return;
+      }
+
+      // Row 1 holds the headers. ExcelJS row values are 1-indexed with a leading
+      // hole at position 0, so the array index doubles as the column number.
+      const columnByHeader = new Map<string, number>();
+      ((ws.getRow(1).values as CellValue[] | undefined) ?? []).forEach((h, col) => {
+        const key = cellText(h);
+        if (key) columnByHeader.set(key, col);
       });
 
-      if (raw.length === 0) {
+      const missing = REQUIRED_HEADERS.filter((h) => !columnByHeader.has(h));
+      if (missing.length > 0) {
+        setFileError(
+          `The file is missing ${missing.length === 1 ? "this column" : "these columns"}: ` +
+            `${missing.join(", ")}. Use the downloaded template and do not rename the headers.`
+        );
+        setPhase({ type: "idle" });
+        return;
+      }
+
+      const readRow = (row: Row): Record<string, string> =>
+        Object.fromEntries(
+          [...columnByHeader.entries()].map(([header, col]) => [
+            header,
+            cellText(row.getCell(col).value),
+          ])
+        );
+
+      // Keep the real spreadsheet row number so validation errors point at the
+      // line the admin actually needs to edit.
+      const sheetRows: { rowNumber: number; values: Record<string, string> }[] = [];
+      ws.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+        if (rowNumber === 1) return;
+        const values = readRow(row);
+        // A row counts as real only if it identifies a person. The template
+        // pre-fills Posting/Branch and Entitlement on several otherwise-blank
+        // rows, which would otherwise show up as spurious errors.
+        if (!values["Full Name"] && !values["Email Address"]) return;
+        sheetRows.push({ rowNumber, values });
+      });
+
+      if (sheetRows.length === 0) {
         setFileError("No data rows found. Fill in the template and try again.");
         setPhase({ type: "idle" });
         return;
       }
 
       // Map raw rows to typed ParsedRow objects
-      const parsed: ParsedRow[] = raw.map((row, i) => {
-        const name = String(row["Full Name"] ?? "").trim();
-        const rank = String(row["Rank"] ?? "").trim();
-        const postingBranch = String(row["Posting/Branch"] ?? "").trim() || "IS Audit";
-        const email = String(row["Email Address"] ?? "").trim().toLowerCase();
-        const basicAnnualPay = String(row["Basic Annual Pay"] ?? "").trim();
-        const salaryRange = String(row["Salary Range"] ?? "").trim();
-        const annualEntitlement = String(row["Annual Leave Entitlement (days)"] ?? "").trim();
+      const parsed: ParsedRow[] = sheetRows.map(({ rowNumber, values: row }) => {
+        const name = row["Full Name"] ?? "";
+        const rank = row["Rank"] ?? "";
+        const postingBranch = row["Posting/Branch"] || "IS Audit";
+        const email = (row["Email Address"] ?? "").toLowerCase();
+        const basicAnnualPay = row["Basic Annual Pay"] ?? "";
+        const salaryRange = row["Salary Range"] ?? "";
+        const annualEntitlement = row["Annual Leave Entitlement (days)"] ?? "";
 
         const errors: string[] = [];
         if (!name) errors.push("Full Name is required.");
@@ -106,7 +177,7 @@ export function ImportStaffModal({ onClose }: Props) {
         }
 
         return {
-          index: i + 1,
+          index: rowNumber,
           name,
           rank,
           postingBranch,
@@ -148,7 +219,10 @@ export function ImportStaffModal({ onClose }: Props) {
       setPhase({ type: "preview", rows: parsed });
     } catch (err) {
       console.error("[import] parse error:", err);
-      setFileError("Failed to read the file. Make sure it is a valid Excel (.xlsx) file.");
+      setFileError(
+        "Failed to read the file. It must be a modern Excel .xlsx workbook — " +
+          "older .xls files are not supported, so re-save as .xlsx and try again."
+      );
       setPhase({ type: "idle" });
     }
   }
@@ -263,12 +337,13 @@ export function ImportStaffModal({ onClose }: Props) {
 
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                  Upload filled Excel file
+                  Upload filled Excel file{" "}
+                  <span className="font-normal text-slate-400">(.xlsx)</span>
                 </label>
                 <input
                   ref={fileRef}
                   type="file"
-                  accept=".xlsx,.xls"
+                  accept=".xlsx"
                   className={`${inputClasses} cursor-pointer file:mr-3 file:cursor-pointer file:rounded file:border-0 file:bg-brand-dark file:px-3 file:py-1 file:text-xs file:font-semibold file:text-white`}
                   onChange={handleFileChange}
                   disabled={phase.type === "checking"}

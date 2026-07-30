@@ -100,7 +100,8 @@ export async function getTeamStaffBalances(supervisorId: string): Promise<StaffW
       .from("leave_requests")
       .select("staff_id, days_approved, days_required")
       .eq("status", "approved")
-      .gte("date_departure", `${currentYear}-01-01`),
+      .gte("date_departure", `${currentYear}-01-01`)
+      .lt("date_departure", `${currentYear + 1}-01-01`),
   ]);
 
   const takenMap = new Map<string, number>();
