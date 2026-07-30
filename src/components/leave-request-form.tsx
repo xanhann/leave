@@ -5,7 +5,7 @@ import { LeaveRequestFormData } from "@/types/leave";
 import type { StaffWithBalance } from "@/types/database";
 import type { StaffOption } from "@/lib/data/staff";
 import { calculateBalanceOfLeave, calculateTotalLeaveDue, toNumber } from "@/lib/leave-calculations";
-import { isWorkingDay, addWorkingDays } from "@/lib/working-days";
+import { isWorkingDay, calculateReturnDate } from "@/lib/working-days";
 import { FormField, inputClasses, readOnlyClasses } from "@/components/form-field";
 import { FormSection } from "@/components/form-section";
 import { SignatureText } from "@/components/signature-text";
@@ -76,7 +76,7 @@ export function LeaveRequestForm({ staff, supervisors }: LeaveRequestFormProps) 
     const days = Number(formData.daysRequired);
     if (!formData.dateOfDeparture || !days || days <= 0) return "";
     if (!isWorkingDay(formData.dateOfDeparture)) return "";
-    return addWorkingDays(formData.dateOfDeparture, days);
+    return calculateReturnDate(formData.dateOfDeparture, days);
   }, [formData.dateOfDeparture, formData.daysRequired]);
 
   function updateField<K extends keyof LeaveRequestFormData>(
@@ -333,7 +333,7 @@ export function LeaveRequestForm({ staff, supervisors }: LeaveRequestFormProps) 
         <FormField
           label="Date of Return"
           htmlFor="dateOfReturn"
-          hint="Auto-calculated from departure date and working days"
+          hint="First working day back on duty — calculated from your departure date and days required."
         >
           <div id="dateOfReturn" className={readOnlyClasses}>
             {computedDateOfReturn ? (

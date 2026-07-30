@@ -4,35 +4,10 @@ import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
 import { getStaffForUser } from "@/lib/data/staff";
 import { getLeaveRequestsForStaff } from "@/lib/data/leave-requests";
 import type { LeaveRequestRow, WorkflowStatus } from "@/types/database";
+import { formatDate } from "@/lib/format";
+import { StatusBadge } from "@/components/status-badge";
 
 export const dynamic = "force-dynamic";
-
-const statusConfig: Record<string, { label: string; style: string }> = {
-  pending_supervisor: { label: "Pending Supervisor", style: "bg-amber-100 text-amber-800" },
-  pending_branch_head: { label: "Pending Branch Head", style: "bg-sky-100 text-sky-800" },
-  approved: { label: "Approved", style: "bg-green-100 text-green-800" },
-  rejected: { label: "Rejected", style: "bg-red-100 text-red-700" },
-};
-
-function StatusBadge({ status }: { status: string }) {
-  const cfg = statusConfig[status] ?? { label: status, style: "bg-slate-100 text-slate-700" };
-  return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${cfg.style}`}>
-      {cfg.label}
-    </span>
-  );
-}
-
-function formatDate(value: string | null): string {
-  if (!value) return "—";
-  const datePart = value.includes("T") ? value.split("T")[0] : value;
-  const [year, month, day] = datePart.split("-").map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
 
 function BalanceBar({ taken, total }: { taken: number; total: number }) {
   const pct = total > 0 ? Math.min(100, Math.round((taken / total) * 100)) : 0;

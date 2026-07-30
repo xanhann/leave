@@ -4,7 +4,7 @@ import { createServerClient } from "@/lib/supabase/server-client";
 import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
 import { getDaysAlreadyTaken } from "@/lib/data/staff";
 import { notifySupervisorNewRequest } from "@/lib/email/notifications";
-import { addWorkingDays, isWorkingDay } from "@/lib/working-days";
+import { calculateReturnDate, isWorkingDay } from "@/lib/working-days";
 import type { LeaveRequestRow } from "@/types/database";
 
 // Only the facts the applicant actually gets to assert are accepted here.
@@ -97,7 +97,7 @@ export async function submitLeaveRequest(
     currentYearEntitlement
   );
 
-  const dateReturn = addWorkingDays(input.dateDeparture, daysRequired);
+  const dateReturn = calculateReturnDate(input.dateDeparture, daysRequired);
 
   const { data, error } = await supabase
     .from("leave_requests")

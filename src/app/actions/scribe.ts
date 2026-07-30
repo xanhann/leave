@@ -2,6 +2,7 @@
 
 import { createServerClient } from "@/lib/supabase/server-client";
 import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
+import { deriveWorkflowStatus } from "@/lib/workflow-status";
 import type { WorkflowStatus, ApprovalStatus } from "@/types/database";
 
 export type ManualEntryInput = {
@@ -34,11 +35,7 @@ export type ManualEntryInput = {
 export type ManualEntryResult = { success: true; id: string } | { success: false; error: string };
 
 function deriveStatus(input: ManualEntryInput): WorkflowStatus {
-  if (input.supervisorApprovalStatus === "rejected") return "rejected";
-  if (input.supervisorApprovalStatus === "pending") return "pending_supervisor";
-  if (input.branchHeadApprovalStatus === "approved") return "approved";
-  if (input.branchHeadApprovalStatus === "rejected") return "rejected";
-  return "pending_branch_head";
+  return deriveWorkflowStatus(input.supervisorApprovalStatus, input.branchHeadApprovalStatus);
 }
 
 function buildPayload(input: ManualEntryInput, status: WorkflowStatus) {

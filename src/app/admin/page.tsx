@@ -4,33 +4,10 @@ import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
 import { getStaffForUser, getStaffList } from "@/lib/data/staff";
 import { getAdminStats } from "@/lib/data/admin";
 import { AdminRealtimeRefresher } from "@/components/admin-realtime-refresher";
+import { formatDate } from "@/lib/format";
+import { StatusBadge } from "@/components/status-badge";
 
 export const dynamic = "force-dynamic";
-
-const statusLabel: Record<string, string> = {
-  pending_supervisor: "Pending Supervisor",
-  pending_branch_head: "Pending Branch Head",
-  approved: "Approved",
-  rejected: "Rejected",
-};
-
-const statusBadge: Record<string, string> = {
-  pending_supervisor: "bg-amber-100 text-amber-800",
-  pending_branch_head: "bg-sky-100 text-sky-800",
-  approved: "bg-green-100 text-green-800",
-  rejected: "bg-red-100 text-red-700",
-};
-
-function formatDate(value: string | null): string {
-  if (!value) return "—";
-  const datePart = value.includes("T") ? value.split("T")[0] : value;
-  const [year, month, day] = datePart.split("-").map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
 
 function StatCard({
   label,
@@ -147,11 +124,7 @@ export default async function AdminDashboardPage() {
                     <span className="text-red-500">·</span>
                     <span>{formatDate(p.dateDeparture)} → {formatDate(p.dateReturn)}</span>
                     <span className="text-red-500">·</span>
-                    <span
-                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${statusBadge[p.status] ?? "bg-slate-100 text-slate-700"}`}
-                    >
-                      {statusLabel[p.status] ?? p.status}
-                    </span>
+                    <StatusBadge status={p.status} />
                   </li>
                 ))}
             </ul>
@@ -202,11 +175,7 @@ export default async function AdminDashboardPage() {
                       <td className="px-4 py-3 text-slate-600">{formatDate(item.dateReturn)}</td>
                       <td className="px-4 py-3 text-slate-600">{item.daysRequired}</td>
                       <td className="px-4 py-3">
-                        <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${statusBadge[item.status] ?? "bg-slate-100 text-slate-700"}`}
-                        >
-                          {statusLabel[item.status] ?? item.status}
-                        </span>
+                        <StatusBadge status={item.status} />
                       </td>
                       <td className="px-4 py-3 text-slate-500">{formatDate(item.dateSubmitted)}</td>
                     </tr>

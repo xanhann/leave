@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import type { LeaveRequestRow } from "@/types/database";
@@ -8,40 +8,12 @@ import type { StaffBasic, StaffOption } from "@/lib/data/staff";
 import type { ManualEntryFull } from "@/lib/data/leave-requests";
 import type { ApprovalStatus } from "@/types/database";
 import { inputClasses } from "@/components/form-field";
-import { addWorkingDays, isWorkingDay } from "@/lib/working-days";
+import { calculateReturnDate, isWorkingDay } from "@/lib/working-days";
+import { formatDate, formatDateTime } from "@/lib/format";
+import { StatusBadge } from "@/components/status-badge";
 import { submitManualEntry, updateManualEntry } from "@/app/actions/scribe";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-function formatDate(value: string | null | undefined): string {
-  if (!value) return "—";
-  const d = value.includes("T") ? value.split("T")[0] : value;
-  const [y, m, day] = d.split("-").map(Number);
-  return new Date(y, m - 1, day).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-}
-
-function formatDateTime(value: string | null | undefined): string {
-  if (!value) return "—";
-  const dt = new Date(value);
-  return dt.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) +
-    " " + dt.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-}
-
-const statusConfig: Record<string, { label: string; style: string }> = {
-  pending_supervisor: { label: "Pending Supervisor", style: "bg-amber-100 text-amber-800" },
-  pending_branch_head: { label: "Pending Branch Head", style: "bg-sky-100 text-sky-800" },
-  approved: { label: "Approved", style: "bg-green-100 text-green-800" },
-  rejected: { label: "Rejected", style: "bg-red-100 text-red-700" },
-};
-
-function StatusBadge({ status }: { status: string }) {
-  const cfg = statusConfig[status] ?? { label: status, style: "bg-slate-100 text-slate-700" };
-  return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${cfg.style}`}>
-      {cfg.label}
-    </span>
-  );
-}
 
 // ── My Requests tab ───────────────────────────────────────────────────────────
 
@@ -360,22 +332,27 @@ function ManualEntryTab({
 
   const selectedStaff = allStaff.find((s) => s.id === form.staffId);
 
-  // Auto-fill entitlement when staff changes — skip on first mount (avoids overwriting edit data).
-  const skipEntitlementFill = useRef(true);
-  useEffect(() => {
-    if (skipEntitlementFill.current) { skipEntitlementFill.current = false; return; }
-    if (selectedStaff) set({ currentYearEntitlement: String(selectedStaff.annual_entitlement ?? 30) });
-  }, [selectedStaff, set]);
+  // Derives the resume-duty date, or null when the inputs can't produce one.
+  // Applied from the change handlers rather than an effect so that a scribe's
+  // manual override of Date of Return is never clobbered on re-render, and so
+  // loading an existing entry for editing leaves its stored dates alone.
+  const autoReturnDate = useCallback((dateDeparture: string, daysRequired: string): string | null => {
+    const days = Number(daysRequired);
+    if (!dateDeparture || !days || days <= 0) return null;
+    if (!isWorkingDay(dateDeparture)) return null;
+    return calculateReturnDate(dateDeparture, days);
+  }, []);
 
-  // Auto-compute return date — skip on first mount (avoids overwriting edit data).
-  const skipDateCalc = useRef(true);
-  useEffect(() => {
-    if (skipDateCalc.current) { skipDateCalc.current = false; return; }
-    const days = Number(form.daysRequired);
-    if (!form.dateDeparture || !days || days <= 0) return;
-    if (!isWorkingDay(form.dateDeparture)) return;
-    set({ dateReturn: addWorkingDays(form.dateDeparture, days) });
-  }, [form.dateDeparture, form.daysRequired, set]);
+  const setLeavePeriod = useCallback(
+    (patch: { dateDeparture?: string; daysRequired?: string }) => {
+      setForm((prev) => {
+        const next = { ...prev, ...patch };
+        const computed = autoReturnDate(next.dateDeparture, next.daysRequired);
+        return computed ? { ...next, dateReturn: computed } : next;
+      });
+    },
+    [autoReturnDate]
+  );
 
   const totalLeaveDue = (Number(form.previousYearApproved) || 0) + (Number(form.currentYearEntitlement) || 0);
   const balanceOfLeave = Math.max(0, totalLeaveDue - (Number(form.daysAlreadyTaken) || 0));
@@ -476,7 +453,11 @@ function ManualEntryTab({
                   <button
                     key={s.id}
                     type="button"
-                    onClick={() => { set({ staffId: s.id }); setStaffSearch(""); }}
+                    onClick={() => {
+                      // Entitlement follows the chosen applicant's staff record.
+                      set({ staffId: s.id, currentYearEntitlement: String(s.annual_entitlement ?? 30) });
+                      setStaffSearch("");
+                    }}
                     className={`w-full px-4 py-2 text-left text-sm hover:bg-brand-light transition-colors ${form.staffId === s.id ? "bg-brand-light font-semibold" : ""}`}
                   >
                     {s.name}{" "}
@@ -547,14 +528,14 @@ function ManualEntryTab({
               Days Required <span className="text-red-500">*</span>
             </label>
             <input id="daysReq" type="number" min={1} required className={inputClasses} value={form.daysRequired}
-              onChange={(e) => set({ daysRequired: e.target.value })} />
+              onChange={(e) => setLeavePeriod({ daysRequired: e.target.value })} />
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="departure">
               Date of Departure <span className="text-red-500">*</span>
             </label>
             <input id="departure" type="date" required className={inputClasses} value={form.dateDeparture}
-              onChange={(e) => set({ dateDeparture: e.target.value })} />
+              onChange={(e) => setLeavePeriod({ dateDeparture: e.target.value })} />
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="returnDate">

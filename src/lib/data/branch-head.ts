@@ -1,18 +1,9 @@
 import "server-only";
 import { createServerClient } from "@/lib/supabase/server-client";
 import type { StaffWithBalance } from "@/types/database";
+import { REQUEST_SUMMARY_COLUMNS, toRequestSummaries, type AllRequestSummary } from "./shared";
 
-export type AllRequestSummary = {
-  id: string;
-  staffName: string;
-  staffRank: string;
-  postingBranch: string;
-  daysRequired: number;
-  dateDeparture: string;
-  dateReturn: string;
-  dateSubmitted: string;
-  status: string;
-};
+export type { AllRequestSummary } from "./shared";
 
 export type BranchHeadStats = {
   totalAllTime: number;
@@ -81,22 +72,11 @@ export async function getBranchHeadAllRequests(branchHeadId: string): Promise<Al
   const supabase = createServerClient();
   const { data } = await supabase
     .from("leave_requests")
-    .select("id, status, days_required, date_departure, date_return, date_submitted, staff:staff_id(name, rank, posting_branch)")
+    .select(REQUEST_SUMMARY_COLUMNS)
     .eq("selected_approving_authority_id", branchHeadId)
     .order("date_submitted", { ascending: false });
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (data ?? []).map((r: any) => ({
-    id: r.id,
-    staffName: r.staff?.name ?? "Unknown",
-    staffRank: r.staff?.rank ?? "",
-    postingBranch: r.staff?.posting_branch ?? "",
-    daysRequired: r.days_required,
-    dateDeparture: r.date_departure,
-    dateReturn: r.date_return,
-    dateSubmitted: r.date_submitted,
-    status: r.status,
-  }));
+  return toRequestSummaries(data);
 }
 
 export async function getOrgStaffBalances(): Promise<StaffWithBalance[]> {

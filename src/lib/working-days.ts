@@ -1,5 +1,5 @@
 // Utility: Ghanaian working-day calendar helpers.
-// Used to auto-calculate the Date of Return on the leave request form.
+// Used to auto-calculate the Date of Return on leave request forms.
 
 function parseDate(dateStr: string): Date {
   const [y, m, d] = dateStr.split("-").map(Number);
@@ -11,6 +11,15 @@ function formatDate(d: Date): string {
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
+}
+
+function addDays(d: Date, n: number): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+}
+
+function isWeekend(d: Date): boolean {
+  const dow = d.getDay();
+  return dow === 0 || dow === 6;
 }
 
 // Anonymous Gregorian algorithm — returns Easter Sunday for a given year.
@@ -39,9 +48,13 @@ function getFarmersDay(year: number): Date {
   return new Date(year, 11, 1 + daysToFriday);
 }
 
-// Approximate Eid al-Fitr and Eid al-Adha dates for Ghana.
-// These shift ~11 days earlier each year on the Gregorian calendar.
-// Update annually when the government announces official dates.
+// Islamic holidays are set by government announcement and shift roughly 11 days
+// earlier each Gregorian year, so they cannot be derived — they are tabulated.
+//
+// TO UPDATE: when the Gazette publishes the coming year's dates, add a row here.
+// Years absent from this table simply contribute no Eid holidays, which means
+// return dates in those years will be one or two days early. Coverage currently
+// ends at 2032 — refresh before then. Use `hasEidDates(year)` to check coverage.
 const EID_DATES: Record<number, { eidAlFitr: string; eidAlAdha: string }> = {
   2024: { eidAlFitr: "2024-04-10", eidAlAdha: "2024-06-17" },
   2025: { eidAlFitr: "2025-03-31", eidAlAdha: "2025-06-07" },
@@ -50,16 +63,24 @@ const EID_DATES: Record<number, { eidAlFitr: string; eidAlAdha: string }> = {
   2028: { eidAlFitr: "2028-02-26", eidAlAdha: "2028-05-05" },
   2029: { eidAlFitr: "2029-02-14", eidAlAdha: "2029-04-24" },
   2030: { eidAlFitr: "2030-02-03", eidAlAdha: "2030-04-13" },
+  2031: { eidAlFitr: "2031-01-23", eidAlAdha: "2031-04-02" },
+  2032: { eidAlFitr: "2032-01-13", eidAlAdha: "2032-03-22" },
 };
+
+/** True when the Eid table covers the given year. Dates beyond it need a Gazette update. */
+export function hasEidDates(year: number): boolean {
+  return year in EID_DATES;
+}
 
 const holidayCache = new Map<number, Set<string>>();
 
 function getHolidays(year: number): Set<string> {
-  if (holidayCache.has(year)) return holidayCache.get(year)!;
+  const cached = holidayCache.get(year);
+  if (cached) return cached;
 
   const easter = getEasterSunday(year);
-  const goodFriday = new Date(year, easter.getMonth(), easter.getDate() - 2);
-  const easterMonday = new Date(year, easter.getMonth(), easter.getDate() + 1);
+  const goodFriday = addDays(easter, -2);
+  const easterMonday = addDays(easter, 1);
 
   const holidays = new Set<string>([
     `${year}-01-01`, // New Year's Day
@@ -79,8 +100,21 @@ function getHolidays(year: number): Set<string> {
 
   const eid = EID_DATES[year];
   if (eid) {
-    holidays.add(eid.eidAlFitr); // Eid al-Fitr
-    holidays.add(eid.eidAlAdha); // Eid al-Adha
+    holidays.add(eid.eidAlFitr);
+    holidays.add(eid.eidAlAdha);
+  }
+
+  // Ghana observes the next available weekday when a public holiday falls on a
+  // Sunday. Walk forward past any weekend or holiday already claimed, so a
+  // Sunday Christmas pushes past Boxing Day rather than colliding with it.
+  for (const dateStr of [...holidays]) {
+    const d = parseDate(dateStr);
+    if (d.getDay() !== 0) continue;
+    let observed = addDays(d, 1);
+    while (isWeekend(observed) || holidays.has(formatDate(observed))) {
+      observed = addDays(observed, 1);
+    }
+    holidays.add(formatDate(observed));
   }
 
   holidayCache.set(year, holidays);
@@ -90,22 +124,41 @@ function getHolidays(year: number): Set<string> {
 /** Returns true if the date string (YYYY-MM-DD) is a Ghanaian working day. */
 export function isWorkingDay(dateStr: string): boolean {
   const d = parseDate(dateStr);
-  const dow = d.getDay();
-  if (dow === 0 || dow === 6) return false; // Sunday or Saturday
+  if (isWeekend(d)) return false;
   return !getHolidays(d.getFullYear()).has(dateStr);
 }
 
+/** The next working day strictly after the given date. */
+export function nextWorkingDay(dateStr: string): string {
+  let d = addDays(parseDate(dateStr), 1);
+  while (!isWorkingDay(formatDate(d))) {
+    d = addDays(d, 1);
+  }
+  return formatDate(d);
+}
+
 /**
- * Returns the date string after counting `days` working days forward from
- * `startDateStr`. The start date itself counts as day 1 and must be a
- * working day before calling this function.
+ * Counts `days` working days forward from `startDateStr` and returns the last
+ * one — i.e. the final day the applicant is actually on leave. The start date
+ * counts as day 1 and must itself be a working day.
+ *
+ * For the value printed as "Date of Return" on the form, use
+ * `calculateReturnDate` instead.
  */
 export function addWorkingDays(startDateStr: string, days: number): string {
   let d = parseDate(startDateStr);
   let counted = 1; // start date is day 1
   while (counted < days) {
-    d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+    d = addDays(d, 1);
     if (isWorkingDay(formatDate(d))) counted++;
   }
   return formatDate(d);
+}
+
+/**
+ * The form's "Date of Return" — the first working day the applicant resumes
+ * duty, which is the working day after their last day of leave.
+ */
+export function calculateReturnDate(startDateStr: string, days: number): string {
+  return nextWorkingDay(addWorkingDays(startDateStr, days));
 }

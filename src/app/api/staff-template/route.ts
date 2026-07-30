@@ -46,9 +46,13 @@ export async function GET() {
     sheet.getRow(i).getCell("entitlement").value = 30;
   }
 
-  // Rank dropdown validation for the whole column (rows 2–500)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (sheet as any).dataValidations.add("B2:B500", {
+  // Rank dropdown validation for the whole column (rows 2–500).
+  // exceljs exposes a sheet-level dataValidations collection at runtime but
+  // omits it from its published types, so narrow to just the method used.
+  const withValidations = sheet as unknown as {
+    dataValidations: { add(range: string, rule: ExcelJS.DataValidation): void };
+  };
+  withValidations.dataValidations.add("B2:B500", {
     type: "list",
     allowBlank: true,
     formulae: [`"${RANKS.join(",")}"`],

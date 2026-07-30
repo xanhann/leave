@@ -1,18 +1,9 @@
 import "server-only";
 import { createServerClient } from "@/lib/supabase/server-client";
 import type { StaffWithBalance } from "@/types/database";
+import { REQUEST_SUMMARY_COLUMNS, toRequestSummaries, type AllRequestSummary } from "./shared";
 
-export type AllRequestSummary = {
-  id: string;
-  staffName: string;
-  staffRank: string;
-  postingBranch: string;
-  daysRequired: number;
-  dateDeparture: string;
-  dateReturn: string;
-  dateSubmitted: string;
-  status: string;
-};
+export type { AllRequestSummary } from "./shared";
 
 export type SupervisorStats = {
   teamSize: number;
@@ -67,50 +58,46 @@ export async function getSupervisorAllRequests(supervisorId: string): Promise<Al
   const supabase = createServerClient();
   const { data } = await supabase
     .from("leave_requests")
-    .select("id, status, days_required, date_departure, date_return, date_submitted, staff:staff_id(name, rank, posting_branch)")
+    .select(REQUEST_SUMMARY_COLUMNS)
     .eq("selected_supervisor_id", supervisorId)
     .order("date_submitted", { ascending: false });
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (data ?? []).map((r: any) => ({
-    id: r.id,
-    staffName: r.staff?.name ?? "Unknown",
-    staffRank: r.staff?.rank ?? "",
-    postingBranch: r.staff?.posting_branch ?? "",
-    daysRequired: r.days_required,
-    dateDeparture: r.date_departure,
-    dateReturn: r.date_return,
-    dateSubmitted: r.date_submitted,
-    status: r.status,
-  }));
+  return toRequestSummaries(data);
 }
 
 export async function getTeamStaffBalances(supervisorId: string): Promise<StaffWithBalance[]> {
   const supabase = createServerClient();
   const currentYear = new Date().getFullYear();
 
-  const [staffResult, takenResult] = await Promise.all([
-    supabase
-      .from("staff")
-      .select("*")
-      .eq("supervisor_id", supervisorId)
-      .neq("role", "admin")
-      .order("name"),
-    supabase
-      .from("leave_requests")
-      .select("staff_id, days_approved, days_required")
-      .eq("status", "approved")
-      .gte("date_departure", `${currentYear}-01-01`)
-      .lt("date_departure", `${currentYear + 1}-01-01`),
-  ]);
+  const { data: team } = await supabase
+    .from("staff")
+    .select("*")
+    .eq("supervisor_id", supervisorId)
+    .neq("role", "admin")
+    .order("name");
+
+  if (!team || team.length === 0) return [];
+
+  // Scoped to this supervisor's team rather than fetching every approved request
+  // in the organisation and discarding most of them.
+  const { data: taken } = await supabase
+    .from("leave_requests")
+    .select("staff_id, days_approved, days_required")
+    .in(
+      "staff_id",
+      team.map((s) => s.id)
+    )
+    .eq("status", "approved")
+    .gte("date_departure", `${currentYear}-01-01`)
+    .lt("date_departure", `${currentYear + 1}-01-01`);
 
   const takenMap = new Map<string, number>();
-  for (const r of takenResult.data ?? []) {
+  for (const r of taken ?? []) {
     const days = r.days_approved ?? r.days_required ?? 0;
     if (r.staff_id) takenMap.set(r.staff_id, (takenMap.get(r.staff_id) ?? 0) + days);
   }
 
-  return (staffResult.data ?? []).map((s) => ({
+  return team.map((s) => ({
     ...s,
     daysAlreadyTaken: takenMap.get(s.id) ?? 0,
   }));

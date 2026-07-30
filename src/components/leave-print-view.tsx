@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { LeaveRequestFormData } from "@/types/leave";
 import { SignatureText } from "./signature-text";
+import { formatDateLong } from "@/lib/format";
 
 // ── A4 printable dimensions ──────────────────────────────────────────────────
 // Paper: 297 × 210 mm; @page margins: 10 mm top/bottom, 12 mm left/right
@@ -42,16 +43,6 @@ interface LeavePrintViewProps {
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
-function formatDate(value: string | null | undefined): string {
-  if (!value) return "";
-  const datePart = value.includes("T") ? value.split("T")[0] : value;
-  const [year, month, day] = datePart.split("-").map(Number);
-  if (!year || !month || !day) return value;
-  return new Date(year, month - 1, day).toLocaleDateString("en-GB", {
-    day: "2-digit", month: "long", year: "numeric",
-  });
-}
-
 function withUnit(value: string, unit: string): string {
   return value === "" ? "" : `${value} ${unit}`;
 }
@@ -169,8 +160,8 @@ function FormBlocks({ data, totalLeaveDue, balanceOfLeave, official, recText, ga
       {/* Block 3 — Section 5: Leave Period */}
       <div className={gapClass}>
         <Row label="5.  NUMBER OF DAYS REQUIRED" value={withUnit(data.daysRequired, "day(s)")} />
-        <Sub label="a)  Date of Departure" value={formatDate(data.dateOfDeparture)} />
-        <Sub label="b)  Date of Return" value={formatDate(data.dateOfReturn)} />
+        <Sub label="a)  Date of Departure" value={formatDateLong(data.dateOfDeparture)} />
+        <Sub label="b)  Date of Return" value={formatDateLong(data.dateOfReturn)} />
       </div>
 
       {/* Block 4 — Sections 6–7: Leave Address + Phone */}
@@ -186,7 +177,7 @@ function FormBlocks({ data, totalLeaveDue, balanceOfLeave, official, recText, ga
       {/* Block 5 — Section 8: Date + Applicant Signature */}
       <div className={gapClass}>
         <DualRow
-          left={{ label: "8.  Date", value: formatDate(data.date) }}
+          left={{ label: "8.  Date", value: formatDateLong(data.date) }}
           right={{ label: "Signature of Applicant", value: data.name.split(" ")[0] }}
           leftFlex={3} rightFlex={2}
           rightSig
@@ -208,7 +199,7 @@ function FormBlocks({ data, totalLeaveDue, balanceOfLeave, official, recText, ga
         <Row label="Recommendation" value={recText} />
         <DualRow
           left={{ label: "Signature", value: official?.supervisorName ?? "" }}
-          right={{ label: "Date", value: formatDate(official?.supervisorDate) }}
+          right={{ label: "Date", value: formatDateLong(official?.supervisorDate) }}
           leftFlex={3} rightFlex={2}
           leftSig={!!official?.supervisorName}
         />
@@ -240,7 +231,7 @@ function FormBlocks({ data, totalLeaveDue, balanceOfLeave, official, recText, ga
           leftFlex={3} rightFlex={2}
         />
         <DualRow
-          left={{ label: "Date", value: formatDate(official?.branchHeadDate) }}
+          left={{ label: "Date", value: formatDateLong(official?.branchHeadDate) }}
           right={{ label: "Signature", value: official?.branchHeadName ?? "" }}
           leftFlex={3} rightFlex={2}
           rightSig={!!official?.branchHeadName}
@@ -273,7 +264,6 @@ export function LeavePrintView({ data, totalLeaveDue, balanceOfLeave, official }
     // Wait for web fonts so the measurement reflects real glyph widths/heights.
     document.fonts.ready.then(doMeasure);
   // Re-measure whenever the data changes (different requests have different content lengths).
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data.staffId, totalLeaveDue, balanceOfLeave, official?.daysApproved]);
 
   // Re-apply the scale directly to the DOM just before the browser takes its

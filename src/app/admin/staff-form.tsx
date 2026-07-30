@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { StaffBasic } from "@/lib/data/staff";
 import type { StaffRole } from "@/types/database";
@@ -49,14 +49,6 @@ export function StaffForm({ allStaff, initial, action, submitLabel, showPassword
   const [rankValue, setRankValue] = useState(initial?.rank ?? "");
   const [roleValue, setRoleValue] = useState<StaffRole>(initial?.role ?? "staff");
 
-  // When the Add form resets (formKey bumps), reset controlled fields too.
-  useEffect(() => {
-    if (formKey > 0) {
-      setRankValue("");
-      setRoleValue("staff");
-    }
-  }, [formKey]);
-
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
@@ -81,9 +73,13 @@ export function StaffForm({ allStaff, initial, action, submitLabel, showPassword
     if (!result.success) {
       setError(result.error ?? "Something went wrong.");
     } else if (showPasswordField) {
-      // Add form: show success, reset all fields so the admin can add another.
+      // Add form: show success, then reset every field so the admin can add
+      // another. Bumping formKey remounts the uncontrolled inputs; the two
+      // controlled ones have to be cleared explicitly.
       setSuccessName(name);
       setFormKey((k) => k + 1);
+      setRankValue("");
+      setRoleValue("staff");
     } else {
       router.push("/admin/staff");
       router.refresh();
