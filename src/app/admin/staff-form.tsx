@@ -7,6 +7,7 @@ import type { StaffRole } from "@/types/database";
 import type { StaffFormInput } from "@/app/actions/admin";
 import { FormField, inputClasses } from "@/components/form-field";
 import { rankToRole } from "@/lib/rank-to-role";
+import { DEFAULT_ANNUAL_ENTITLEMENT } from "@/lib/leave-calculations";
 
 const RANKS = [
   "Assistant Auditor",
@@ -178,7 +179,7 @@ export function StaffForm({ allStaff, initial, action, submitLabel, showPassword
             min={0}
             max={366}
             className={inputClasses}
-            defaultValue={initial?.annual_entitlement ?? 30}
+            defaultValue={initial?.annual_entitlement ?? DEFAULT_ANNUAL_ENTITLEMENT}
             required
           />
         </FormField>

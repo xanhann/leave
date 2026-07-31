@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import ExcelJS from "exceljs";
+import { DEFAULT_ANNUAL_ENTITLEMENT } from "@/lib/leave-calculations";
 
 const RANKS = [
   "Assistant Auditor",
@@ -43,7 +44,7 @@ export async function GET() {
   // Pre-fill 5 sample rows with defaults
   for (let i = 2; i <= 6; i++) {
     sheet.getRow(i).getCell("posting").value = "IS Audit";
-    sheet.getRow(i).getCell("entitlement").value = 30;
+    sheet.getRow(i).getCell("entitlement").value = DEFAULT_ANNUAL_ENTITLEMENT;
   }
 
   // Rank dropdown validation for the whole column (rows 2–500).
@@ -84,7 +85,7 @@ export async function GET() {
     ["  Full Name           – Full name of the staff member. Cannot be blank.", false, false],
     ["  Rank                – Select from the dropdown in Column B (see valid values below).", false, false],
     ["  Email Address       – Valid email. Must be unique within the file and the system.", false, false],
-    ["  Annual Leave Entitlement (days) – A positive number (e.g. 30).", false, false],
+    [`  Annual Leave Entitlement (days) – A positive number (normally ${DEFAULT_ANNUAL_ENTITLEMENT}).`, false, false],
     ["", false, false],
     ["OPTIONAL FIELDS", true, false],
     ["  Posting/Branch      – Defaults to 'IS Audit' if left blank.", false, false],

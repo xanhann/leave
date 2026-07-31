@@ -10,6 +10,7 @@ import type { ApprovalStatus } from "@/types/database";
 import { inputClasses } from "@/components/form-field";
 import { calculateReturnDate, isWorkingDay } from "@/lib/working-days";
 import { formatDate, formatDateTime } from "@/lib/format";
+import { DEFAULT_ANNUAL_ENTITLEMENT } from "@/lib/leave-calculations";
 import { StatusBadge } from "@/components/status-badge";
 import { submitManualEntry, updateManualEntry } from "@/app/actions/scribe";
 
@@ -257,7 +258,7 @@ const emptyForm: ManualFormState = {
   staffId: "",
   applicantDate: "",
   previousYearApproved: "0",
-  currentYearEntitlement: "30",
+  currentYearEntitlement: String(DEFAULT_ANNUAL_ENTITLEMENT),
   daysAlreadyTaken: "0",
   daysRequired: "",
   dateDeparture: "",
@@ -455,7 +456,7 @@ function ManualEntryTab({
                     type="button"
                     onClick={() => {
                       // Entitlement follows the chosen applicant's staff record.
-                      set({ staffId: s.id, currentYearEntitlement: String(s.annual_entitlement ?? 30) });
+                      set({ staffId: s.id, currentYearEntitlement: String(s.annual_entitlement ?? DEFAULT_ANNUAL_ENTITLEMENT) });
                       setStaffSearch("");
                     }}
                     className={`w-full px-4 py-2 text-left text-sm hover:bg-brand-light transition-colors ${form.staffId === s.id ? "bg-brand-light font-semibold" : ""}`}

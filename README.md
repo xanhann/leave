@@ -58,6 +58,7 @@ written to be re-runnable (`IF NOT EXISTS`, `DROP POLICY IF EXISTS`, guarded
 | `0009_scribe_entry_method.sql` | `entry_method`; adds the `scribe` role |
 | `0010_scribe_audit_columns.sql` | Scribe authorship and edit audit trail |
 | `0011_realtime_and_approver_rls.sql` | Realtime publication + approver SELECT policies |
+| `0012_default_entitlement_28.sql` | Standard annual entitlement 30 → 28 |
 
 ### Setting up a fresh database
 
@@ -143,7 +144,13 @@ will drift a day or two early. Refresh from the Gazette before then;
 `hasEidDates(year)` reports coverage.
 
 **"Date of Return"** on the form means the first working day back on duty, not
-the last day of leave.
+the last day of leave. The day count starts *on* the departure date, and public
+holidays falling inside a leave period are skipped rather than charged.
+
+**Annual entitlement** defaults to 28 days, defined once as
+`DEFAULT_ANNUAL_ENTITLEMENT` in `src/lib/leave-calculations.ts` and mirrored by
+the column default on `public.staff`. Change both together. Individual staff can
+still be given a different figure on their record.
 
 ---
 
