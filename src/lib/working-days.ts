@@ -121,6 +121,16 @@ function getHolidays(year: number): Set<string> {
   return holidays;
 }
 
+/**
+ * Today as YYYY-MM-DD. Ghana observes UTC+0 all year with no daylight saving,
+ * so a server running in UTC and a browser in Accra agree on the calendar date.
+ * ISO date strings also compare correctly with `<` and `>`, so callers can use
+ * plain string comparison against this.
+ */
+export function todayISO(): string {
+  return formatDate(new Date());
+}
+
 /** Returns true if the date string (YYYY-MM-DD) is a Ghanaian working day. */
 export function isWorkingDay(dateStr: string): boolean {
   const d = parseDate(dateStr);

@@ -4,7 +4,7 @@ import { createServerClient } from "@/lib/supabase/server-client";
 import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
 import { getDaysAlreadyTaken } from "@/lib/data/staff";
 import { notifySupervisorNewRequest } from "@/lib/email/notifications";
-import { calculateReturnDate, isWorkingDay } from "@/lib/working-days";
+import { calculateReturnDate, isWorkingDay, todayISO } from "@/lib/working-days";
 import type { LeaveRequestRow } from "@/types/database";
 
 // Only the facts the applicant actually gets to assert are accepted here.
@@ -62,10 +62,26 @@ export async function submitLeaveRequest(
     };
   }
 
-  if (!DATE_RE.test(input.dateDeparture) || !isWorkingDay(input.dateDeparture)) {
+  if (!DATE_RE.test(input.dateDeparture)) {
+    return { success: false, error: "Date of departure is not a valid date." };
+  }
+
+  // Leave cannot be applied for retrospectively through this form. A scribe
+  // transcribing a signed paper form goes through submitManualEntry instead,
+  // which deliberately accepts past dates.
+  if (input.dateDeparture < todayISO()) {
     return {
       success: false,
-      error: "Date of departure must be a valid working day (not a weekend or public holiday).",
+      error:
+        "Date of departure cannot be in the past. Leave must be applied for before it is taken — " +
+        "ask your administrator to record leave you have already started.",
+    };
+  }
+
+  if (!isWorkingDay(input.dateDeparture)) {
+    return {
+      success: false,
+      error: "Date of departure must be a working day (not a weekend or public holiday).",
     };
   }
 

@@ -5,7 +5,7 @@ import { LeaveRequestFormData } from "@/types/leave";
 import type { StaffWithBalance } from "@/types/database";
 import type { StaffOption } from "@/lib/data/staff";
 import { calculateBalanceOfLeave, calculateTotalLeaveDue, toNumber } from "@/lib/leave-calculations";
-import { isWorkingDay, calculateReturnDate } from "@/lib/working-days";
+import { isWorkingDay, calculateReturnDate, todayISO } from "@/lib/working-days";
 import { FormField, inputClasses, readOnlyClasses } from "@/components/form-field";
 import { FormSection } from "@/components/form-section";
 import { SignatureText } from "@/components/signature-text";
@@ -15,8 +15,6 @@ interface LeaveRequestFormProps {
   staff: StaffWithBalance;
   supervisors: StaffOption[];
 }
-
-const today = () => new Date().toISOString().slice(0, 10);
 
 function initialFormData(staff: StaffWithBalance): LeaveRequestFormData {
   return {
@@ -35,7 +33,7 @@ function initialFormData(staff: StaffWithBalance): LeaveRequestFormData {
     leaveAddress: "",
     phoneNo: "",
     cellPhone: "",
-    date: today(),
+    date: todayISO(),
     signature: "",
   };
 }
@@ -64,13 +62,20 @@ export function LeaveRequestForm({ staff, supervisors }: LeaveRequestFormProps) 
   const daysRequiredNumber = Number(formData.daysRequired) || 0;
   const exceedsBalance = formData.daysRequired !== "" && daysRequiredNumber > balanceOfLeave;
 
+  // Recomputed per render so a form left open past midnight still validates
+  // against the correct day.
+  const minDeparture = todayISO();
+
   const departureDayWarning = useMemo(() => {
     if (!formData.dateOfDeparture) return null;
+    if (formData.dateOfDeparture < minDeparture) {
+      return "Leave cannot be applied for after it has started. Choose today or a later date.";
+    }
     if (!isWorkingDay(formData.dateOfDeparture)) {
       return "This date falls on a weekend or public holiday. Please select a working day as your departure date.";
     }
     return null;
-  }, [formData.dateOfDeparture]);
+  }, [formData.dateOfDeparture, minDeparture]);
 
   const computedDateOfReturn = useMemo(() => {
     const days = Number(formData.daysRequired);
@@ -104,7 +109,7 @@ export function LeaveRequestForm({ staff, supervisors }: LeaveRequestFormProps) 
     }
 
     if (departureDayWarning) {
-      setSubmitError("Please select a valid working day as your departure date.");
+      setSubmitError(departureDayWarning);
       return;
     }
     if (!computedDateOfReturn) {
@@ -319,6 +324,7 @@ export function LeaveRequestForm({ staff, supervisors }: LeaveRequestFormProps) 
           <input
             id="dateOfDeparture"
             type="date"
+            min={minDeparture}
             className={inputClasses}
             value={formData.dateOfDeparture}
             onChange={(e) => updateField("dateOfDeparture", e.target.value)}

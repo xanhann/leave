@@ -5,6 +5,10 @@ import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
 import { deriveWorkflowStatus } from "@/lib/workflow-status";
 import type { WorkflowStatus, ApprovalStatus } from "@/types/database";
 
+// Note on dates: unlike submitLeaveRequest, nothing here rejects a date in the
+// past. A scribe transcribes a signed paper form, which is retrospective by
+// definition — the leave may already have been taken. Do not add a
+// "not before today" rule to this path.
 export type ManualEntryInput = {
   staffId: string;
   applicantDate: string; // Section 8 — date the applicant signed the paper form
