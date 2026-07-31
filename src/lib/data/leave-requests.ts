@@ -1,6 +1,14 @@
 import "server-only";
 import { createServerClient } from "@/lib/supabase/server-client";
-import type { LeaveRequestRow, LeaveRequestWithApplicant, PreviousLeave, StaffRow } from "@/types/database";
+import { periodsOverlap } from "@/lib/working-days";
+import { formatDate } from "@/lib/format";
+import type {
+  LeaveRequestRow,
+  LeaveRequestWithApplicant,
+  PreviousLeave,
+  StaffRow,
+  WorkflowStatus,
+} from "@/types/database";
 
 export type ManualEntryFull = LeaveRequestRow & {
   staffName: string;
@@ -31,6 +39,110 @@ export async function getManualEntriesForScribe(scribeId: string): Promise<Manua
     staffRank: r.staff_id ? (staffMap.get(r.staff_id)?.rank ?? "") : "",
     staffPostingBranch: r.staff_id ? (staffMap.get(r.staff_id)?.posting_branch ?? "") : "",
   }));
+}
+
+// A rejected request frees its dates back up, so only these block a new one.
+const BLOCKING_STATUSES: WorkflowStatus[] = [
+  "pending_supervisor",
+  "pending_branch_head",
+  "approved",
+];
+
+export type LeavePeriod = {
+  dateDeparture: string;
+  dateReturn: string;
+  status: WorkflowStatus;
+};
+
+/**
+ * A staff member's live leave periods, so the request form can warn about a
+ * clash as soon as dates are chosen rather than on submit. The server still
+ * re-checks — this is only to save the applicant filling in the whole form.
+ */
+export async function getActiveLeavePeriods(staffId: string): Promise<LeavePeriod[]> {
+  const supabase = createServerClient();
+  const { data } = await supabase
+    .from("leave_requests")
+    .select("date_departure, date_return, status")
+    .eq("staff_id", staffId)
+    .in("status", BLOCKING_STATUSES)
+    .order("date_departure", { ascending: true });
+
+  return (data ?? []).map((r) => ({
+    dateDeparture: r.date_departure,
+    dateReturn: r.date_return,
+    status: r.status,
+  }));
+}
+
+export type ClashingRequest = {
+  id: string;
+  dateDeparture: string;
+  dateReturn: string;
+  status: WorkflowStatus;
+};
+
+/**
+ * Finds an existing request for this staff member whose leave period clashes
+ * with the one given, or null when the dates are free.
+ *
+ * Filtering happens in JavaScript against `periodsOverlap` rather than in SQL so
+ * that the half-open interval rule lives in one tested place. A person has only
+ * a handful of live requests, so the query is small either way.
+ *
+ * `excludeRequestId` lets a scribe edit an existing entry without it clashing
+ * with itself.
+ */
+export async function findClashingRequest(
+  staffId: string,
+  dateDeparture: string,
+  dateReturn: string,
+  excludeRequestId?: string
+): Promise<ClashingRequest | null> {
+  const supabase = createServerClient();
+
+  let query = supabase
+    .from("leave_requests")
+    .select("id, date_departure, date_return, status")
+    .eq("staff_id", staffId)
+    .in("status", BLOCKING_STATUSES)
+    .order("date_departure", { ascending: true });
+
+  if (excludeRequestId) query = query.neq("id", excludeRequestId);
+
+  const { data } = await query;
+
+  const clash = (data ?? []).find((r) =>
+    periodsOverlap(dateDeparture, dateReturn, r.date_departure, r.date_return)
+  );
+
+  return clash
+    ? {
+        id: clash.id,
+        dateDeparture: clash.date_departure,
+        dateReturn: clash.date_return,
+        status: clash.status,
+      }
+    : null;
+}
+
+// Names the conflicting period so the applicant can see what they clashed with
+// rather than being told "no" without explanation.
+export function describeClash(clash: ClashingRequest): string {
+  const stage =
+    clash.status === "approved"
+      ? "already approved"
+      : clash.status === "pending_supervisor"
+        ? "awaiting your supervisor"
+        : "awaiting the approving authority";
+
+  // The stored return date is the first day back, so the last day of leave is
+  // the day before it — quote that, since it is what the applicant recognises.
+  return (
+    `This overlaps leave you have ${stage}: ` +
+    `${formatDate(clash.dateDeparture)} until you return on ${formatDate(clash.dateReturn)}. ` +
+    `Choose dates outside that period, or cancel the other request first.`
+  );
 }
 
 export async function getLeaveRequestsForStaff(staffId: string): Promise<LeaveRequestRow[]> {

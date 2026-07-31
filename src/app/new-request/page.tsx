@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { LeaveRequestForm } from "@/components/leave-request-form";
 import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
 import { getStaffForUser, getSupervisors } from "@/lib/data/staff";
+import { getActiveLeavePeriods } from "@/lib/data/leave-requests";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,10 @@ export default async function NewRequestPage() {
   if (staff?.role === "supervisor") redirect("/supervisor");
   if (staff?.role === "branch_head") redirect("/branch-head");
 
-  const supervisors = await getSupervisors();
+  const [supervisors, activePeriods] = await Promise.all([
+    getSupervisors(),
+    staff ? getActiveLeavePeriods(staff.id) : Promise.resolve([]),
+  ]);
 
   return (
     <main className="flex-1 bg-brand-light py-10">
@@ -35,7 +39,11 @@ export default async function NewRequestPage() {
               administrator.
             </div>
           ) : (
-            <LeaveRequestForm staff={staff} supervisors={supervisors} />
+            <LeaveRequestForm
+              staff={staff}
+              supervisors={supervisors}
+              activePeriods={activePeriods}
+            />
           )}
         </div>
       </div>

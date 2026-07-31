@@ -1,6 +1,7 @@
 "use server";
 
 import { createServerClient } from "@/lib/supabase/server-client";
+import { calculateReturnDate } from "@/lib/working-days";
 import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
 import {
   notifyBranchHeadPendingApproval,
@@ -32,7 +33,7 @@ async function getCurrentStaff() {
 // approval ≤ recommendation) must also hold here, so both guards return the
 // figures needed to re-check them server-side.
 type RequestGuard =
-  | { ok: true; daysRequired: number; recommendationDays: number | null }
+  | { ok: true; daysRequired: number; recommendationDays: number | null; dateDeparture: string }
   | { ok: false; error: string };
 
 function toWholeNumber(value: unknown): number | null {
@@ -48,13 +49,18 @@ async function verifyApplicantSupervisor(
 ): Promise<RequestGuard> {
   const { data: req } = await db
     .from("leave_requests")
-    .select("selected_supervisor_id, days_required, recommendation_days")
+    .select("selected_supervisor_id, days_required, recommendation_days, date_departure")
     .eq("id", requestId)
     .single();
   if (!req) return { ok: false, error: "Request not found." };
   if (req.selected_supervisor_id !== supervisorId)
     return { ok: false, error: "You are not the assigned supervisor for this request." };
-  return { ok: true, daysRequired: req.days_required, recommendationDays: req.recommendation_days };
+  return {
+    ok: true,
+    daysRequired: req.days_required,
+    recommendationDays: req.recommendation_days,
+    dateDeparture: req.date_departure,
+  };
 }
 
 // Checks that the request's stored selected_approving_authority_id matches the caller.
@@ -65,13 +71,18 @@ async function verifyApplicantBranchHead(
 ): Promise<RequestGuard> {
   const { data: req } = await db
     .from("leave_requests")
-    .select("selected_approving_authority_id, days_required, recommendation_days")
+    .select("selected_approving_authority_id, days_required, recommendation_days, date_departure")
     .eq("id", requestId)
     .single();
   if (!req) return { ok: false, error: "Request not found." };
   if (req.selected_approving_authority_id !== branchHeadId)
     return { ok: false, error: "You are not the assigned approving authority for this request." };
-  return { ok: true, daysRequired: req.days_required, recommendationDays: req.recommendation_days };
+  return {
+    ok: true,
+    daysRequired: req.days_required,
+    recommendationDays: req.recommendation_days,
+    dateDeparture: req.date_departure,
+  };
 }
 
 // ─── supervisor actions ───────────────────────────────────────────────────────
@@ -199,6 +210,13 @@ export async function approveByBranchHead(
       return { success: false, error: "Leave advance must be zero or greater." };
   }
 
+  // The stored return date was derived from the days originally requested. If a
+  // different number is approved, that date now describes an absence the
+  // applicant is not actually taking — it would print on the form and make
+  // adjacent requests look like they overlap. Recompute it from the departure
+  // date and the days actually granted.
+  const dateReturn = calculateReturnDate(guard.dateDeparture, days);
+
   const { error } = await db
     .from("leave_requests")
     .update({
@@ -207,6 +225,7 @@ export async function approveByBranchHead(
       branch_head_comments: comments || null,
       branch_head_approved_date: new Date().toISOString(),
       days_approved: days,
+      date_return: dateReturn,
       leave_advance_amount: advance,
     })
     .eq("id", requestId)

@@ -3,6 +3,7 @@
 import { createServerClient } from "@/lib/supabase/server-client";
 import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
 import { getDaysAlreadyTaken } from "@/lib/data/staff";
+import { findClashingRequest, describeClash } from "@/lib/data/leave-requests";
 import { notifySupervisorNewRequest } from "@/lib/email/notifications";
 import { calculateReturnDate, isWorkingDay, todayISO } from "@/lib/working-days";
 import type { LeaveRequestRow } from "@/types/database";
@@ -114,6 +115,13 @@ export async function submitLeaveRequest(
   );
 
   const dateReturn = calculateReturnDate(input.dateDeparture, daysRequired);
+
+  // One person cannot be on leave twice at once. Checked against live requests
+  // only — a rejected one frees its dates back up.
+  const clash = await findClashingRequest(me.id, input.dateDeparture, dateReturn);
+  if (clash) {
+    return { success: false, error: describeClash(clash) };
+  }
 
   const { data, error } = await supabase
     .from("leave_requests")

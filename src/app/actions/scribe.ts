@@ -3,6 +3,7 @@
 import { createServerClient } from "@/lib/supabase/server-client";
 import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
 import { deriveWorkflowStatus } from "@/lib/workflow-status";
+import { findClashingRequest, describeClash } from "@/lib/data/leave-requests";
 import type { WorkflowStatus, ApprovalStatus } from "@/types/database";
 
 // Note on dates: unlike submitLeaveRequest, nothing here rejects a date in the
@@ -37,6 +38,16 @@ export type ManualEntryInput = {
 };
 
 export type ManualEntryResult = { success: true; id: string } | { success: false; error: string };
+
+// describeClash is written for the applicant reading it. A scribe is entering
+// the form on someone else's behalf, so the wording is reframed for them.
+function describeClashForScribe(clash: Parameters<typeof describeClash>[0]): string {
+  return describeClash(clash)
+    .replace("This overlaps leave you have", "This applicant already has leave")
+    .replace("until you return on", "returning on")
+    .replace("Choose dates outside that period, or cancel the other request first.",
+             "Check whether this paper form has already been entered.");
+}
 
 function deriveStatus(input: ManualEntryInput): WorkflowStatus {
   return deriveWorkflowStatus(input.supervisorApprovalStatus, input.branchHeadApprovalStatus);
@@ -86,6 +97,11 @@ export async function submitManualEntry(input: ManualEntryInput): Promise<Manual
 
   const status = deriveStatus(input);
 
+  // Same rule as the staff form: one person cannot be on leave twice at once.
+  // A duplicate paper form is the likeliest cause of a clash here.
+  const clash = await findClashingRequest(input.staffId, input.dateDeparture, input.dateReturn);
+  if (clash) return { success: false, error: describeClashForScribe(clash) };
+
   const { data, error } = await db
     .from("leave_requests")
     .insert({
@@ -114,6 +130,15 @@ export async function updateManualEntry(requestId: string, input: ManualEntryInp
   if (!me || me.role !== "scribe") return { success: false, error: "Not authorised." };
 
   const status = deriveStatus(input);
+
+  // Exclude this record, or an unchanged period would clash with itself.
+  const clash = await findClashingRequest(
+    input.staffId,
+    input.dateDeparture,
+    input.dateReturn,
+    requestId
+  );
+  if (clash) return { success: false, error: describeClashForScribe(clash) };
 
   // Scope the update to a manual entry this scribe created. Without these two
   // filters any scribe could pass an arbitrary request id and overwrite someone

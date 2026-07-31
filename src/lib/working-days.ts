@@ -172,3 +172,20 @@ export function addWorkingDays(startDateStr: string, days: number): string {
 export function calculateReturnDate(startDateStr: string, days: number): string {
   return nextWorkingDay(addWorkingDays(startDateStr, days));
 }
+
+/**
+ * Whether two leave periods clash.
+ *
+ * Periods are half-open — [departure, return) — because a return date is the
+ * day the applicant is back at work, not a day of leave. Someone returning on
+ * the 12th and someone else departing on the 12th do not overlap, so comparing
+ * the bounds inclusively would reject perfectly valid back-to-back requests.
+ */
+export function periodsOverlap(
+  aDeparture: string,
+  aReturn: string,
+  bDeparture: string,
+  bReturn: string
+): boolean {
+  return aDeparture < bReturn && aReturn > bDeparture;
+}

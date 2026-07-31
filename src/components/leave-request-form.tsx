@@ -5,7 +5,9 @@ import { LeaveRequestFormData } from "@/types/leave";
 import type { StaffWithBalance } from "@/types/database";
 import type { StaffOption } from "@/lib/data/staff";
 import { calculateBalanceOfLeave, calculateTotalLeaveDue, toNumber } from "@/lib/leave-calculations";
-import { isWorkingDay, calculateReturnDate, todayISO } from "@/lib/working-days";
+import { isWorkingDay, calculateReturnDate, todayISO, periodsOverlap } from "@/lib/working-days";
+import type { LeavePeriod } from "@/lib/data/leave-requests";
+import { formatDate } from "@/lib/format";
 import { FormField, inputClasses, readOnlyClasses } from "@/components/form-field";
 import { FormSection } from "@/components/form-section";
 import { SignatureText } from "@/components/signature-text";
@@ -14,6 +16,8 @@ import { submitLeaveRequest } from "@/app/actions/leave-requests";
 interface LeaveRequestFormProps {
   staff: StaffWithBalance;
   supervisors: StaffOption[];
+  /** Live requests this person already has, used to warn about a clash early. */
+  activePeriods: LeavePeriod[];
 }
 
 function initialFormData(staff: StaffWithBalance): LeaveRequestFormData {
@@ -38,7 +42,7 @@ function initialFormData(staff: StaffWithBalance): LeaveRequestFormData {
   };
 }
 
-export function LeaveRequestForm({ staff, supervisors }: LeaveRequestFormProps) {
+export function LeaveRequestForm({ staff, supervisors, activePeriods }: LeaveRequestFormProps) {
   const [formData, setFormData] = useState<LeaveRequestFormData>(() => initialFormData(staff));
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -84,6 +88,18 @@ export function LeaveRequestForm({ staff, supervisors }: LeaveRequestFormProps) 
     return calculateReturnDate(formData.dateOfDeparture, days);
   }, [formData.dateOfDeparture, formData.daysRequired]);
 
+  // Mirrors the server's rule so the applicant hears about a clash while
+  // choosing dates, not after filling the form in. The server re-checks.
+  const clashWarning = useMemo(() => {
+    if (!formData.dateOfDeparture || !computedDateOfReturn) return null;
+    const clash = activePeriods.find((p) =>
+      periodsOverlap(formData.dateOfDeparture, computedDateOfReturn, p.dateDeparture, p.dateReturn)
+    );
+    if (!clash) return null;
+    const stage = clash.status === "approved" ? "approved leave" : "a request already in progress";
+    return `This overlaps ${stage}: ${formatDate(clash.dateDeparture)} until you return on ${formatDate(clash.dateReturn)}.`;
+  }, [formData.dateOfDeparture, computedDateOfReturn, activePeriods]);
+
   function updateField<K extends keyof LeaveRequestFormData>(
     field: K,
     value: LeaveRequestFormData[K]
@@ -114,6 +130,10 @@ export function LeaveRequestForm({ staff, supervisors }: LeaveRequestFormProps) 
     }
     if (!computedDateOfReturn) {
       setSubmitError("Please enter a departure date and number of days required.");
+      return;
+    }
+    if (clashWarning) {
+      setSubmitError(clashWarning);
       return;
     }
 
@@ -333,6 +353,9 @@ export function LeaveRequestForm({ staff, supervisors }: LeaveRequestFormProps) 
           />
           {departureDayWarning && (
             <p className="mt-1.5 text-sm font-medium text-red-600">{departureDayWarning}</p>
+          )}
+          {!departureDayWarning && clashWarning && (
+            <p className="mt-1.5 text-sm font-medium text-red-600">{clashWarning}</p>
           )}
         </FormField>
 
