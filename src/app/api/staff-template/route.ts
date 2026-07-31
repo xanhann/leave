@@ -1,17 +1,6 @@
 import { NextResponse } from "next/server";
 import ExcelJS from "exceljs";
-import { DEFAULT_ANNUAL_ENTITLEMENT } from "@/lib/leave-calculations";
-
-const RANKS = [
-  "Assistant Auditor",
-  "Auditor",
-  "Senior Auditor",
-  "Principal Auditor",
-  "Assistant Director",
-  "Director",
-  "AAG",
-  "DAG",
-];
+import { RANKS } from "@/lib/ranks";
 
 export async function GET() {
   const workbook = new ExcelJS.Workbook();
@@ -41,10 +30,10 @@ export async function GET() {
   });
   headerRow.height = 22;
 
-  // Pre-fill 5 sample rows with defaults
+  // Pre-fill the default posting on a few rows. Entitlement is deliberately
+  // left blank so imported staff inherit the figure set for their rank.
   for (let i = 2; i <= 6; i++) {
     sheet.getRow(i).getCell("posting").value = "IS Audit";
-    sheet.getRow(i).getCell("entitlement").value = DEFAULT_ANNUAL_ENTITLEMENT;
   }
 
   // Rank dropdown validation for the whole column (rows 2–500).
@@ -85,9 +74,11 @@ export async function GET() {
     ["  Full Name           – Full name of the staff member. Cannot be blank.", false, false],
     ["  Rank                – Select from the dropdown in Column B (see valid values below).", false, false],
     ["  Email Address       – Valid email. Must be unique within the file and the system.", false, false],
-    [`  Annual Leave Entitlement (days) – A positive number (normally ${DEFAULT_ANNUAL_ENTITLEMENT}).`, false, false],
     ["", false, false],
     ["OPTIONAL FIELDS", true, false],
+    [`  Annual Leave Entitlement (days) – Leave blank to use the figure set for the`, false, false],
+    ["                        rank under Admin → Leave Entitlements. Enter a number", false, false],
+    ["                        only to override it for that person.", false, false],
     ["  Posting/Branch      – Defaults to 'IS Audit' if left blank.", false, false],
     ["  Basic Annual Pay    – Numeric value in GHS. Leave blank if not applicable.", false, false],
     ["  Salary Range        – E.g. GH-11. Leave blank if not applicable.", false, false],

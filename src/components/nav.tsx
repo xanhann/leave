@@ -26,6 +26,9 @@ export function Nav({ user, role }: NavProps) {
               <Link href="/admin/staff" className="text-green-200 hover:text-white transition-colors">
                 Staff Directory
               </Link>
+              <Link href="/admin/entitlements" className="text-green-200 hover:text-white transition-colors">
+                Entitlements
+              </Link>
             </>
           ) : role === "supervisor" ? (
             <>

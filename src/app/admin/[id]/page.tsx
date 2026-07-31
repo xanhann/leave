@@ -1,6 +1,7 @@
 import { redirect, notFound } from "next/navigation";
 import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
 import { getStaffForUser, getAllStaffBasic } from "@/lib/data/staff";
+import { getEntitlementMap } from "@/lib/data/entitlements";
 import { updateStaff, resetStaffPassword } from "@/app/actions/admin";
 import { StaffForm } from "@/app/admin/staff-form";
 import { ResetPasswordSection } from "@/app/admin/reset-password-section";
@@ -27,7 +28,10 @@ export default async function EditStaffPage({ params }: { params: Promise<{ id: 
 
   if (!staffMember) notFound();
 
-  const allStaff = await getAllStaffBasic();
+  const [allStaff, entitlementByRank] = await Promise.all([
+    getAllStaffBasic(),
+    getEntitlementMap(),
+  ]);
 
   return (
     <main className="flex-1 bg-brand-light py-10">
@@ -40,6 +44,7 @@ export default async function EditStaffPage({ params }: { params: Promise<{ id: 
         <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
           <StaffForm
             allStaff={allStaff}
+            entitlementByRank={entitlementByRank}
             initial={staffMember}
             action={updateStaff.bind(null, id)}
             submitLabel="Save Changes"

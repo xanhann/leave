@@ -59,10 +59,11 @@ written to be re-runnable (`IF NOT EXISTS`, `DROP POLICY IF EXISTS`, guarded
 | `0010_scribe_audit_columns.sql` | Scribe authorship and edit audit trail |
 | `0011_realtime_and_approver_rls.sql` | Realtime publication + approver SELECT policies |
 | `0012_default_entitlement_28.sql` | Standard annual entitlement 30 → 28 |
+| `0013_rank_entitlements.sql` | Admin-editable leave entitlement per rank |
 
 ### Setting up a fresh database
 
-Run `0001` through `0011` in order, then create the first admin. An admin needs
+Run `0001` through `0013` in order, then create the first admin. An admin needs
 a row in `staff` **and** a Supabase Auth user, linked by `auth_user_id` — a
 missing link is what produces *"Your account hasn't been linked to a staff
 record yet."*
@@ -105,7 +106,8 @@ field is what actually governs access.
 | `admin` | `/admin` | Manage staff, reset passwords, view organisation-wide stats |
 
 Rank → role suggestion: `Director` → supervisor, `AAG`/`DAG` → branch_head,
-everything else → staff. See `src/lib/rank-to-role.ts`.
+everything else → staff. See `src/lib/rank-to-role.ts`. Role governs permissions;
+**rank** governs leave entitlement — the two are deliberately separate.
 
 ## Request lifecycle
 
@@ -147,10 +149,18 @@ will drift a day or two early. Refresh from the Gazette before then;
 the last day of leave. The day count starts *on* the departure date, and public
 holidays falling inside a leave period are skipped rather than charged.
 
-**Annual entitlement** defaults to 28 days, defined once as
-`DEFAULT_ANNUAL_ENTITLEMENT` in `src/lib/leave-calculations.ts` and mirrored by
-the column default on `public.staff`. Change both together. Individual staff can
-still be given a different figure on their record.
+**Annual entitlement** is set per rank from **Admin → Leave Entitlements**, no
+code change required. That screen writes `public.rank_entitlements`, which acts
+as a *template*: it governs newly created staff, pre-fills the staff form when a
+rank is chosen, and supplies the figure for import rows that leave the
+entitlement column blank. It deliberately does not touch existing staff — moving
+them is an explicit, confirmed "Apply to existing" action per rank, which
+overwrites `staff.annual_entitlement` and reports how many people changed.
+
+`DEFAULT_ANNUAL_ENTITLEMENT` in `src/lib/leave-calculations.ts` survives only as
+the fallback for a rank with no stored row. `src/lib/ranks.ts` is the single
+source of the rank ladder; add a rank there and the entitlements screen picks it
+up automatically.
 
 ---
 

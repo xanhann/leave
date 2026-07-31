@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
 import { getStaffForUser, getAllStaffBasic } from "@/lib/data/staff";
+import { getEntitlementMap } from "@/lib/data/entitlements";
 import { createStaff } from "@/app/actions/admin";
 import { StaffForm } from "@/app/admin/staff-form";
 
@@ -14,7 +15,10 @@ export default async function NewStaffPage() {
   const me = await getStaffForUser(user.id);
   if (!me || me.role !== "admin") redirect("/");
 
-  const allStaff = await getAllStaffBasic();
+  const [allStaff, entitlementByRank] = await Promise.all([
+    getAllStaffBasic(),
+    getEntitlementMap(),
+  ]);
 
   return (
     <main className="flex-1 bg-brand-light py-10">
@@ -27,7 +31,7 @@ export default async function NewStaffPage() {
         </header>
 
         <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <StaffForm allStaff={allStaff} action={createStaff} submitLabel="Add Staff Member" showPasswordField />
+          <StaffForm allStaff={allStaff} entitlementByRank={entitlementByRank} action={createStaff} submitLabel="Add Staff Member" showPasswordField />
         </div>
       </div>
     </main>

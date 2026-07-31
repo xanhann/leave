@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { ImportStaffModal } from "./import-staff-modal";
 
-export function StaffImportActions() {
+export function StaffImportActions({
+  entitlementByRank,
+}: {
+  entitlementByRank: Record<string, number>;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -13,7 +17,12 @@ export function StaffImportActions() {
       >
         Import from Excel
       </button>
-      {open && <ImportStaffModal onClose={() => setOpen(false)} />}
+      {open && (
+        <ImportStaffModal
+          entitlementByRank={entitlementByRank}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </>
   );
 }

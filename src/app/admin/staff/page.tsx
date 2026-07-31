@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
 import { getStaffForUser, getStaffWithOfficials } from "@/lib/data/staff";
+import { getEntitlementMap } from "@/lib/data/entitlements";
 import type { StaffRole } from "@/types/database";
 import { DeleteStaffButton } from "../delete-staff-button";
 import { StaffImportActions } from "../staff-import-actions";
@@ -32,7 +33,10 @@ export default async function StaffDirectoryPage() {
   const me = await getStaffForUser(user.id);
   if (!me || me.role !== "admin") redirect("/");
 
-  const staff = await getStaffWithOfficials();
+  const [staff, entitlementByRank] = await Promise.all([
+    getStaffWithOfficials(),
+    getEntitlementMap(),
+  ]);
 
   return (
     <main className="flex-1 bg-brand-light py-10">
@@ -45,7 +49,7 @@ export default async function StaffDirectoryPage() {
             </p>
           </div>
           <div className="flex items-center gap-3 flex-wrap">
-            <StaffImportActions />
+            <StaffImportActions entitlementByRank={entitlementByRank} />
             <Link
               href="/admin/new"
               className="rounded-md bg-brand-dark px-4 py-2 text-sm font-semibold text-white hover:bg-brand-mid"

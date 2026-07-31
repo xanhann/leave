@@ -7,18 +7,8 @@ import type { StaffRole } from "@/types/database";
 import type { StaffFormInput } from "@/app/actions/admin";
 import { FormField, inputClasses } from "@/components/form-field";
 import { rankToRole } from "@/lib/rank-to-role";
+import { RANKS, isKnownRank } from "@/lib/ranks";
 import { DEFAULT_ANNUAL_ENTITLEMENT } from "@/lib/leave-calculations";
-
-const RANKS = [
-  "Assistant Auditor",
-  "Auditor",
-  "Senior Auditor",
-  "Principal Auditor",
-  "Assistant Director",
-  "Director",
-  "AAG",
-  "DAG",
-];
 
 const ROLES: { value: StaffRole; label: string }[] = [
   { value: "staff", label: "Staff" },
@@ -33,13 +23,15 @@ const DEFAULT_TEMP_PASSWORD = "P@ssw0rd123";
 
 interface StaffFormProps {
   allStaff: StaffBasic[];
+  /** rank -> annual leave days, from Admin → Leave Entitlements. */
+  entitlementByRank: Record<string, number>;
   initial?: Partial<StaffBasic>;
   action: (input: StaffFormInput) => Promise<{ success: boolean; error?: string }>;
   submitLabel: string;
   showPasswordField?: boolean;
 }
 
-export function StaffForm({ allStaff, initial, action, submitLabel, showPasswordField }: StaffFormProps) {
+export function StaffForm({ allStaff, entitlementByRank, initial, action, submitLabel, showPasswordField }: StaffFormProps) {
   const router = useRouter();
   const [formKey, setFormKey] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -49,6 +41,12 @@ export function StaffForm({ allStaff, initial, action, submitLabel, showPassword
   // Controlled rank + role so we can auto-suggest role from rank.
   const [rankValue, setRankValue] = useState(initial?.rank ?? "");
   const [roleValue, setRoleValue] = useState<StaffRole>(initial?.role ?? "staff");
+  const [entitlementValue, setEntitlementValue] = useState(
+    String(initial?.annual_entitlement ?? DEFAULT_ANNUAL_ENTITLEMENT)
+  );
+  // True once the admin edits the field by hand, so a later rank change does not
+  // silently discard a deliberate per-person figure.
+  const [entitlementTouched, setEntitlementTouched] = useState(false);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -81,6 +79,8 @@ export function StaffForm({ allStaff, initial, action, submitLabel, showPassword
       setFormKey((k) => k + 1);
       setRankValue("");
       setRoleValue("staff");
+      setEntitlementValue(String(DEFAULT_ANNUAL_ENTITLEMENT));
+      setEntitlementTouched(false);
     } else {
       router.push("/admin/staff");
       router.refresh();
@@ -91,7 +91,7 @@ export function StaffForm({ allStaff, initial, action, submitLabel, showPassword
 
   // For the rank dropdown, preserve a legacy value that isn't in our list
   // so editing existing staff doesn't silently clear their rank.
-  const legacyRank = initial?.rank && !RANKS.includes(initial.rank) ? initial.rank : null;
+  const legacyRank = initial?.rank && !isKnownRank(initial.rank) ? initial.rank : null;
 
   return (
     <form key={formKey} onSubmit={handleSubmit} className="flex flex-col gap-5">
@@ -119,10 +119,17 @@ export function StaffForm({ allStaff, initial, action, submitLabel, showPassword
             className={inputClasses}
             value={rankValue}
             onChange={(e) => {
-              setRankValue(e.target.value);
+              const rank = e.target.value;
+              setRankValue(rank);
               // Auto-suggest role, but only for non-admin accounts.
               if (roleValue !== "admin") {
-                setRoleValue(rankToRole(e.target.value));
+                setRoleValue(rankToRole(rank));
+              }
+              // Pre-fill entitlement from the rank policy unless the admin has
+              // already set a figure by hand for this person.
+              const policy = entitlementByRank[rank];
+              if (policy != null && !entitlementTouched) {
+                setEntitlementValue(String(policy));
               }
             }}
             required
@@ -171,7 +178,16 @@ export function StaffForm({ allStaff, initial, action, submitLabel, showPassword
           </select>
         </FormField>
 
-        <FormField label="Annual Leave Entitlement (days)" htmlFor="annualEntitlement" required>
+        <FormField
+          label="Annual Leave Entitlement (days)"
+          htmlFor="annualEntitlement"
+          required
+          hint={
+            rankValue && entitlementByRank[rankValue] != null
+              ? `Standard for ${rankValue} is ${entitlementByRank[rankValue]} days. Override here if this person differs.`
+              : "Set per rank under Admin → Leave Entitlements."
+          }
+        >
           <input
             id="annualEntitlement"
             name="annualEntitlement"
@@ -179,7 +195,11 @@ export function StaffForm({ allStaff, initial, action, submitLabel, showPassword
             min={0}
             max={366}
             className={inputClasses}
-            defaultValue={initial?.annual_entitlement ?? DEFAULT_ANNUAL_ENTITLEMENT}
+            value={entitlementValue}
+            onChange={(e) => {
+              setEntitlementValue(e.target.value);
+              setEntitlementTouched(true);
+            }}
             required
           />
         </FormField>

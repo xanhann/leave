@@ -63,6 +63,16 @@ export type StaffWithBalance = StaffRow & {
   daysAlreadyTaken: number;
 };
 
+// Admin-editable leave entitlement per rank. A template for new staff and for
+// the staff form's pre-fill — it does not itself govern existing staff, whose
+// figure lives on staff.annual_entitlement.
+export type RankEntitlementRow = {
+  rank: string;
+  days: number;
+  updated_at: string;
+  updated_by: string | null;
+};
+
 // A single past approved leave request — used in leave history on approval cards.
 export type PreviousLeave = {
   id: string;
@@ -148,6 +158,13 @@ export type Database = {
             | "leave_address"
           >;
         Update: Partial<LeaveRequestRow>;
+        Relationships: [];
+      };
+      rank_entitlements: {
+        Row: RankEntitlementRow;
+        Insert: Partial<Pick<RankEntitlementRow, "updated_at" | "updated_by">> &
+          Pick<RankEntitlementRow, "rank" | "days">;
+        Update: Partial<RankEntitlementRow>;
         Relationships: [];
       };
     };

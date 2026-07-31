@@ -5,27 +5,12 @@ import { useRouter } from "next/navigation";
 import type { CellValue, Row } from "exceljs";
 import { createStaff, checkExistingEmails } from "@/app/actions/admin";
 import { rankToRole } from "@/lib/rank-to-role";
+import { isKnownRank } from "@/lib/ranks";
 import { inputClasses } from "@/components/form-field";
-
-const ALLOWED_RANKS = [
-  "Assistant Auditor",
-  "Auditor",
-  "Senior Auditor",
-  "Principal Auditor",
-  "Assistant Director",
-  "Director",
-  "AAG",
-  "DAG",
-];
 
 // Headers that must be present for the file to be parseable at all. The
 // optional columns degrade to their defaults when absent.
-const REQUIRED_HEADERS = [
-  "Full Name",
-  "Rank",
-  "Email Address",
-  "Annual Leave Entitlement (days)",
-];
+const REQUIRED_HEADERS = ["Full Name", "Rank", "Email Address"];
 
 const TEMP_PASSWORD = "P@ssw0rd123";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -59,6 +44,8 @@ type ParsedRow = {
   basicAnnualPay: string;
   salaryRange: string;
   annualEntitlement: string;
+  /** True when the figure came from the rank policy rather than the file. */
+  inheritedEntitlement: boolean;
   errors: string[];
 };
 
@@ -78,10 +65,12 @@ type Phase =
   | { type: "done"; results: ImportResult[] };
 
 interface Props {
+  /** rank -> annual leave days, from Admin → Leave Entitlements. */
+  entitlementByRank: Record<string, number>;
   onClose: () => void;
 }
 
-export function ImportStaffModal({ onClose }: Props) {
+export function ImportStaffModal({ entitlementByRank, onClose }: Props) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [phase, setPhase] = useState<Phase>({ type: "idle" });
@@ -158,7 +147,12 @@ export function ImportStaffModal({ onClose }: Props) {
         const email = (row["Email Address"] ?? "").toLowerCase();
         const basicAnnualPay = row["Basic Annual Pay"] ?? "";
         const salaryRange = row["Salary Range"] ?? "";
-        const annualEntitlement = row["Annual Leave Entitlement (days)"] ?? "";
+        // The column is optional — a blank cell inherits the figure set for the
+        // rank under Admin → Leave Entitlements.
+        const rawEntitlement = row["Annual Leave Entitlement (days)"] ?? "";
+        const policyDays = entitlementByRank[rank];
+        const usedPolicy = rawEntitlement === "" && policyDays != null;
+        const annualEntitlement = usedPolicy ? String(policyDays) : rawEntitlement;
 
         const errors: string[] = [];
         if (!name) errors.push("Full Name is required.");
@@ -169,10 +163,14 @@ export function ImportStaffModal({ onClose }: Props) {
         }
         if (!rank) {
           errors.push("Rank is required.");
-        } else if (!ALLOWED_RANKS.includes(rank)) {
+        } else if (!isKnownRank(rank)) {
           errors.push(`"${rank}" is not a valid rank.`);
         }
-        if (!annualEntitlement || isNaN(Number(annualEntitlement)) || Number(annualEntitlement) <= 0) {
+        if (!annualEntitlement) {
+          errors.push(
+            "Annual Leave Entitlement is blank and no figure is set for this rank."
+          );
+        } else if (isNaN(Number(annualEntitlement)) || Number(annualEntitlement) <= 0) {
           errors.push("Annual Leave Entitlement must be a positive number.");
         }
 
@@ -185,6 +183,7 @@ export function ImportStaffModal({ onClose }: Props) {
           basicAnnualPay,
           salaryRange,
           annualEntitlement,
+          inheritedEntitlement: usedPolicy,
           errors,
         };
       });
@@ -409,7 +408,12 @@ export function ImportStaffModal({ onClose }: Props) {
                             <td className="px-3 py-2 text-slate-600 text-xs break-all">
                               {row.email || <span className="text-slate-400 italic">blank</span>}
                             </td>
-                            <td className="px-3 py-2 text-center text-slate-600">{row.annualEntitlement || "—"}</td>
+                            <td className="px-3 py-2 text-center text-slate-600">
+                              {row.annualEntitlement || "—"}
+                              {row.inheritedEntitlement && (
+                                <span className="ml-1 text-[10px] text-slate-400">by rank</span>
+                              )}
+                            </td>
                             <td className="px-3 py-2">
                               {ok ? (
                                 <span className="text-green-700 font-medium text-xs">Valid</span>

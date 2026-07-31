@@ -1,36 +1,36 @@
 -- Standard annual leave entitlement changes from 30 to 28 days.
--- Keep in step with DEFAULT_ANNUAL_ENTITLEMENT in src/lib/leave-calculations.ts.
+--
+-- Scope note: this migration only moves the column default. Per-rank figures and
+-- moving existing staff are both handled by 0013 and the Admin → Leave
+-- Entitlements screen it enables.
 
--- 1. New staff records default to 28.
+-- The column default is used when a staff row is inserted without an explicit
+-- entitlement — manual SQL inserts, such as bootstrapping the first admin. The
+-- application always sets the value explicitly, so this is belt-and-braces, but
+-- leaving it at 30 would quietly reintroduce the old figure.
 ALTER TABLE public.staff
   ALTER COLUMN annual_entitlement SET DEFAULT 28;
 
--- 2. Bring existing staff onto the new figure.
+-- Existing staff are deliberately NOT updated here.
 --
---    IMPORTANT — this overwrites the entitlement on every staff row, including
---    anyone deliberately given a bespoke figure. Check what you are about to
---    change before running it:
+-- After running 0013, open Admin → Leave Entitlements. Each rank shows how many
+-- of its staff are on a different figure, and "Apply to existing" moves them
+-- after confirming the count. That is preferable to a blanket UPDATE because it
+-- is per-rank, reversible one rank at a time, and it tells you what you are
+-- about to overwrite before it happens.
 --
---      SELECT annual_entitlement, count(*), string_agg(name, ', ')
---      FROM public.staff GROUP BY annual_entitlement ORDER BY annual_entitlement;
+-- If you would rather do it in one shot for every rank at once, this is the
+-- equivalent statement. It overwrites bespoke figures too, so check first:
 --
---    If that shows values other than 30 that should be preserved, run the
---    narrower statement in section 2b instead and skip this one.
-UPDATE public.staff
-SET    annual_entitlement = 28
-WHERE  annual_entitlement <> 28;
-
--- 2b. ALTERNATIVE to the statement above — only moves staff who are still on
---     the old default of 30, leaving any bespoke entitlement untouched.
+--   SELECT annual_entitlement, count(*), string_agg(name, ', ')
+--   FROM public.staff GROUP BY annual_entitlement ORDER BY annual_entitlement;
 --
--- UPDATE public.staff
--- SET    annual_entitlement = 28
--- WHERE  annual_entitlement = 30;
+-- UPDATE public.staff SET annual_entitlement = 28 WHERE annual_entitlement <> 28;
 
 -- Note: leave_requests.current_year_entitlement is a snapshot taken when each
--- request was submitted and is deliberately left alone here, so historical and
--- already-approved forms continue to print the figure they were approved under.
--- To move requests that have not yet been decided onto the new entitlement:
+-- request was submitted and is left alone, so approved and historical forms keep
+-- printing the figure they were approved under. To move requests that have not
+-- yet been decided:
 --
 -- UPDATE public.leave_requests
 -- SET    current_year_entitlement = 28

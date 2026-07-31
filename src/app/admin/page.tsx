@@ -55,6 +55,12 @@ export default async function AdminDashboardPage() {
           </div>
           <div className="flex gap-3">
             <Link
+              href="/admin/entitlements"
+              className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-light shadow-sm"
+            >
+              Leave Entitlements
+            </Link>
+            <Link
               href="/admin/staff"
               className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-light shadow-sm"
             >
