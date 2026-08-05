@@ -60,10 +60,11 @@ written to be re-runnable (`IF NOT EXISTS`, `DROP POLICY IF EXISTS`, guarded
 | `0011_realtime_and_approver_rls.sql` | Realtime publication + approver SELECT policies |
 | `0012_default_entitlement_28.sql` | Standard annual entitlement 30 → 28 |
 | `0013_rank_entitlements.sql` | Admin-editable leave entitlement per rank |
+| `0014_secure_legacy_tables.sql` | Enables RLS on the previous app's tables |
 
 ### Setting up a fresh database
 
-Run `0001` through `0013` in order, then create the first admin. An admin needs
+Run `0001` through `0014` in order, then create the first admin. An admin needs
 a row in `staff` **and** a Supabase Auth user, linked by `auth_user_id` — a
 missing link is what produces *"Your account hasn't been linked to a staff
 record yet."*
