@@ -4,8 +4,9 @@ import { FormEvent, useMemo, useState } from "react";
 import { LeaveRequestFormData } from "@/types/leave";
 import type { StaffWithBalance } from "@/types/database";
 import type { StaffOption } from "@/lib/data/staff";
-import { calculateBalanceOfLeave, calculateTotalLeaveDue, toNumber } from "@/lib/leave-calculations";
-import { isWorkingDay, calculateReturnDate, todayISO, periodsOverlap } from "@/lib/working-days";
+import { toNumber } from "@/lib/leave-calculations";
+import { isWorkingDay, calculateReturnDate, todayISO, periodsOverlap, leaveDaysByYear } from "@/lib/working-days";
+import { describeShortfall, findBalanceShortfall, yearOf } from "@/lib/leave-balance";
 import type { LeavePeriod } from "@/lib/data/leave-requests";
 import { formatDate } from "@/lib/format";
 import { FormField, inputClasses, readOnlyClasses } from "@/components/form-field";
@@ -18,7 +19,16 @@ interface LeaveRequestFormProps {
   supervisors: StaffOption[];
   /** Live requests this person already has, used to warn about a clash early. */
   activePeriods: LeavePeriod[];
+  /** Leave already charged per calendar year, keyed by year. */
+  balances: Record<number, YearBalance>;
 }
+
+export type YearBalance = {
+  /** Approved days falling in the year — printed as "days already taken". */
+  taken: number;
+  /** Approved plus in-progress days — what a new request must fit around. */
+  used: number;
+};
 
 function initialFormData(staff: StaffWithBalance): LeaveRequestFormData {
   return {
@@ -42,7 +52,7 @@ function initialFormData(staff: StaffWithBalance): LeaveRequestFormData {
   };
 }
 
-export function LeaveRequestForm({ staff, supervisors, activePeriods }: LeaveRequestFormProps) {
+export function LeaveRequestForm({ staff, supervisors, activePeriods, balances }: LeaveRequestFormProps) {
   const [formData, setFormData] = useState<LeaveRequestFormData>(() => initialFormData(staff));
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -53,18 +63,48 @@ export function LeaveRequestForm({ staff, supervisors, activePeriods }: LeaveReq
     () => (supervisors.length === 1 ? supervisors[0].id : "")
   );
 
-  const totalLeaveDue = useMemo(
-    () => calculateTotalLeaveDue(formData.previousYearLeave, formData.currentYearLeave),
-    [formData.previousYearLeave, formData.currentYearLeave]
-  );
-
-  const balanceOfLeave = useMemo(
-    () => calculateBalanceOfLeave(totalLeaveDue, formData.daysAlreadyTaken),
-    [totalLeaveDue, formData.daysAlreadyTaken]
-  );
+  // Leave resets on 31 December and nothing carries forward, so the figures
+  // shown are for the year the leave starts in: this year until a departure
+  // date in a later year is chosen.
+  const entitlement = staff.annual_entitlement;
+  const leaveYear =
+    /^\d{4}-\d{2}-\d{2}$/.test(formData.dateOfDeparture)
+      ? yearOf(formData.dateOfDeparture)
+      : yearOf(todayISO());
+  const daysAlreadyTaken = balances[leaveYear]?.taken ?? 0;
+  const totalLeaveDue = entitlement;
+  const balanceOfLeave = Math.max(entitlement - (balances[leaveYear]?.used ?? 0), 0);
 
   const daysRequiredNumber = Number(formData.daysRequired) || 0;
-  const exceedsBalance = formData.daysRequired !== "" && daysRequiredNumber > balanceOfLeave;
+
+  // Same rule the server enforces: every year the leave touches must have
+  // enough balance left for the days falling in it.
+  const balanceError = useMemo(() => {
+    if (daysRequiredNumber < 1) return null;
+    const start = /^\d{4}-\d{2}-\d{2}$/.test(formData.dateOfDeparture)
+      ? formData.dateOfDeparture
+      : todayISO();
+    const shortfall = findBalanceShortfall(
+      start,
+      daysRequiredNumber,
+      entitlement,
+      (year) => balances[year]?.used ?? 0
+    );
+    return shortfall ? describeShortfall(shortfall) : null;
+  }, [daysRequiredNumber, formData.dateOfDeparture, entitlement, balances]);
+
+  // Tells the applicant when part of their leave falls in the next year.
+  const yearSplitNote = useMemo(() => {
+    if (!formData.dateOfDeparture || daysRequiredNumber < 1) return null;
+    if (!isWorkingDay(formData.dateOfDeparture)) return null;
+    const split = [...leaveDaysByYear(formData.dateOfDeparture, daysRequiredNumber)];
+    if (split.length < 2) return null;
+    return (
+      "This leave runs over 31 December. " +
+      split.map(([y, n]) => `${n} day${n === 1 ? "" : "s"} will be charged to ${y}`).join(" and ") +
+      "."
+    );
+  }, [formData.dateOfDeparture, daysRequiredNumber]);
 
   // Recomputed per render so a form left open past midnight still validates
   // against the correct day.
@@ -136,13 +176,16 @@ export function LeaveRequestForm({ staff, supervisors, activePeriods }: LeaveReq
       setSubmitError(clashWarning);
       return;
     }
+    if (balanceError) {
+      setSubmitError(balanceError);
+      return;
+    }
 
     setSubmitting(true);
     setSubmitError(null);
 
     const result = await submitLeaveRequest({
       selectedSupervisorId,
-      previousYearApproved: toNumber(formData.previousYearLeave),
       daysRequired: toNumber(formData.daysRequired),
       dateDeparture: formData.dateOfDeparture,
       leaveAddress: formData.leaveAddress,
@@ -262,23 +305,17 @@ export function LeaveRequestForm({ staff, supervisors, activePeriods }: LeaveReq
       </FormSection>
 
       <FormSection
-        title="Leave Entitlement"
-        description="Total leave due and balance are calculated automatically. Days already taken are summed from your approved leave history."
+        title={`Leave Entitlement — ${leaveYear}`}
+        description="Leave resets on 31 December and unused days are not carried forward. Figures are for the year your leave starts in."
       >
         <FormField
           label="Previous Year (if any approved)"
           htmlFor="previousYearLeave"
-          hint={`Carried-over days, if any. Cannot exceed ${staff.annual_entitlement}.`}
+          hint="Leave is not carried forward."
         >
-          <input
-            id="previousYearLeave"
-            type="number"
-            min={0}
-            max={staff.annual_entitlement}
-            className={inputClasses}
-            value={formData.previousYearLeave}
-            onChange={(e) => updateField("previousYearLeave", e.target.value)}
-          />
+          <div id="previousYearLeave" className={readOnlyClasses}>
+            0 days
+          </div>
         </FormField>
 
         <FormField
@@ -287,11 +324,11 @@ export function LeaveRequestForm({ staff, supervisors, activePeriods }: LeaveReq
           hint="From your staff record."
         >
           <div id="currentYearLeave" className={readOnlyClasses}>
-            {staff.annual_entitlement} day{staff.annual_entitlement === 1 ? "" : "s"}
+            {entitlement} day{entitlement === 1 ? "" : "s"}
           </div>
         </FormField>
 
-        <FormField label="Total Leave Due" htmlFor="totalLeaveDue" hint="Previous year + current year">
+        <FormField label="Total Leave Due" htmlFor="totalLeaveDue" hint={`Your ${leaveYear} entitlement`}>
           <div id="totalLeaveDue" className={readOnlyClasses}>
             {totalLeaveDue} day{totalLeaveDue === 1 ? "" : "s"}
           </div>
@@ -300,17 +337,17 @@ export function LeaveRequestForm({ staff, supervisors, activePeriods }: LeaveReq
         <FormField
           label="No. of Days Already Taken"
           htmlFor="daysAlreadyTaken"
-          hint="Sum of your approved leave requests."
+          hint={`Approved leave falling in ${leaveYear}.`}
         >
           <div id="daysAlreadyTaken" className={readOnlyClasses}>
-            {formData.daysAlreadyTaken || 0} day{formData.daysAlreadyTaken === "1" ? "" : "s"}
+            {daysAlreadyTaken} day{daysAlreadyTaken === 1 ? "" : "s"}
           </div>
         </FormField>
 
         <FormField
           label="Balance of Leave"
           htmlFor="balanceOfLeave"
-          hint="Total leave due − days already taken"
+          hint="Entitlement − leave approved or awaiting approval"
         >
           <div id="balanceOfLeave" className={readOnlyClasses}>
             {balanceOfLeave} day{balanceOfLeave === 1 ? "" : "s"}
@@ -328,13 +365,13 @@ export function LeaveRequestForm({ staff, supervisors, activePeriods }: LeaveReq
             value={formData.daysRequired}
             onChange={(e) => updateField("daysRequired", e.target.value)}
             required
-            aria-invalid={exceedsBalance}
+            aria-invalid={!!balanceError}
           />
-          {exceedsBalance && (
-            <p className="mt-1.5 text-sm font-medium text-red-600">
-              This exceeds your balance of leave ({balanceOfLeave} day
-              {balanceOfLeave === 1 ? "" : "s"} available).
-            </p>
+          {balanceError && (
+            <p className="mt-1.5 text-sm font-medium text-red-600">{balanceError}</p>
+          )}
+          {!balanceError && yearSplitNote && (
+            <p className="mt-1.5 text-sm text-slate-600">{yearSplitNote}</p>
           )}
         </FormField>
 
@@ -452,13 +489,6 @@ export function LeaveRequestForm({ staff, supervisors, activePeriods }: LeaveReq
         </FormField>
       </FormSection>
 
-      {exceedsBalance && (
-        <div className="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          The number of days requested exceeds your available leave balance. You may still submit,
-          but it will need to be reviewed before approval.
-        </div>
-      )}
-
       {submitError && (
         <div className="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
           {submitError}
@@ -468,7 +498,7 @@ export function LeaveRequestForm({ staff, supervisors, activePeriods }: LeaveReq
       <div className="flex justify-end">
         <button
           type="submit"
-          disabled={submitting || supervisors.length === 0}
+          disabled={submitting || supervisors.length === 0 || !!balanceError}
           className="rounded-md bg-brand-dark px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-mid focus:outline-none focus:ring-2 focus:ring-brand-green focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting ? "Submitting…" : "Submit Leave Request"}

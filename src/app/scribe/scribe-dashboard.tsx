@@ -232,7 +232,6 @@ function MyEntriesTab({
 interface ManualFormState {
   staffId: string;
   applicantDate: string;
-  previousYearApproved: string;
   currentYearEntitlement: string;
   daysAlreadyTaken: string;
   daysRequired: string;
@@ -257,7 +256,6 @@ interface ManualFormState {
 const emptyForm: ManualFormState = {
   staffId: "",
   applicantDate: "",
-  previousYearApproved: "0",
   currentYearEntitlement: String(DEFAULT_ANNUAL_ENTITLEMENT),
   daysAlreadyTaken: "0",
   daysRequired: "",
@@ -283,7 +281,6 @@ function formFromRecord(rec: ManualEntryFull): ManualFormState {
   return {
     staffId: rec.staff_id ?? "",
     applicantDate: rec.date_submitted.split("T")[0],
-    previousYearApproved: String(rec.previous_year_approved),
     currentYearEntitlement: String(rec.current_year_entitlement),
     daysAlreadyTaken: String(rec.days_already_taken),
     daysRequired: String(rec.days_required),
@@ -355,7 +352,9 @@ function ManualEntryTab({
     [autoReturnDate]
   );
 
-  const totalLeaveDue = (Number(form.previousYearApproved) || 0) + (Number(form.currentYearEntitlement) || 0);
+  // Leave resets on 31 December and nothing carries forward, so total leave due
+  // is just the current year's entitlement.
+  const totalLeaveDue = Number(form.currentYearEntitlement) || 0;
   const balanceOfLeave = Math.max(0, totalLeaveDue - (Number(form.daysAlreadyTaken) || 0));
 
   const filteredStaff = allStaff.filter(
@@ -379,7 +378,6 @@ function ManualEntryTab({
     const input = {
       staffId: form.staffId,
       applicantDate: form.applicantDate,
-      previousYearApproved: Number(form.previousYearApproved) || 0,
       currentYearEntitlement: Number(form.currentYearEntitlement) || 0,
       daysAlreadyTaken: Number(form.daysAlreadyTaken) || 0,
       daysRequired: Number(form.daysRequired),
@@ -489,11 +487,11 @@ function ManualEntryTab({
         <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">4. Leave Entitlement</h3>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="prevYear">
+            <label className="block text-sm font-medium text-slate-700 mb-1">
               a) Previous Year (days)
             </label>
-            <input id="prevYear" type="number" min={0} className={inputClasses} value={form.previousYearApproved}
-              onChange={(e) => set({ previousYearApproved: e.target.value })} />
+            <div id="prevYear" className={`${inputClasses} bg-slate-50 text-slate-600`}>0 days</div>
+            <p className="mt-1 text-xs text-slate-500">Leave is not carried forward.</p>
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="currYear">

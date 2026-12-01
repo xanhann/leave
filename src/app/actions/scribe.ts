@@ -13,7 +13,6 @@ import type { WorkflowStatus, ApprovalStatus } from "@/types/database";
 export type ManualEntryInput = {
   staffId: string;
   applicantDate: string; // Section 8 — date the applicant signed the paper form
-  previousYearApproved: number;
   currentYearEntitlement: number;
   daysAlreadyTaken: number;
   daysRequired: number;
@@ -57,7 +56,8 @@ function buildPayload(input: ManualEntryInput, status: WorkflowStatus) {
   return {
     staff_id: input.staffId,
     date_submitted: input.applicantDate || new Date().toISOString().split("T")[0],
-    previous_year_approved: input.previousYearApproved,
+    // Leave resets on 31 December and nothing is carried forward.
+    previous_year_approved: 0,
     current_year_entitlement: input.currentYearEntitlement,
     days_already_taken: input.daysAlreadyTaken,
     days_required: input.daysRequired,

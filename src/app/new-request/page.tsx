@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { LeaveRequestForm } from "@/components/leave-request-form";
 import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
-import { getStaffForUser, getSupervisors } from "@/lib/data/staff";
+import { getStaffForUser, getSupervisors, getDaysChargedInYear } from "@/lib/data/staff";
+import type { YearBalance } from "@/components/leave-request-form";
 import { getActiveLeavePeriods } from "@/lib/data/leave-requests";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,22 @@ export default async function NewRequestPage() {
     staff ? getActiveLeavePeriods(staff.id) : Promise.resolve([]),
   ]);
 
+  // Balances for this year and the next two, so the form can show the right
+  // figures for whichever year the chosen departure date falls in (a December
+  // application for January leave draws on next year's entitlement). The
+  // server recomputes all of this on submit.
+  const balances: Record<number, YearBalance> = {};
+  if (staff) {
+    const thisYear = new Date().getFullYear();
+    for (const year of [thisYear, thisYear + 1, thisYear + 2]) {
+      const [taken, used] = await Promise.all([
+        getDaysChargedInYear(staff.id, year),
+        getDaysChargedInYear(staff.id, year, { includePending: true }),
+      ]);
+      balances[year] = { taken, used };
+    }
+  }
+
   return (
     <main className="flex-1 bg-brand-light py-10">
       <div className="mx-auto w-full max-w-3xl px-4">
@@ -43,6 +60,7 @@ export default async function NewRequestPage() {
               staff={staff}
               supervisors={supervisors}
               activePeriods={activePeriods}
+              balances={balances}
             />
           )}
         </div>

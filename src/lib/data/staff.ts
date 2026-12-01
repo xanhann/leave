@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerClient } from "@/lib/supabase/server-client";
-import type { StaffRole, StaffRow, StaffWithBalance } from "@/types/database";
+import { daysChargedInYear } from "@/lib/leave-balance";
+import type { StaffRole, StaffRow, StaffWithBalance, WorkflowStatus } from "@/types/database";
 
 export type StaffOption = { id: string; name: string; rank: string };
 
@@ -61,26 +62,73 @@ export async function getStaffRole(authUserId: string): Promise<StaffRole | null
   return (data?.role as StaffRole) ?? null;
 }
 
+// Days of leave charged to a staff member in a given calendar year.
+// Single source of truth — the leave request action, the approval action and
+// every dashboard that displays a balance must agree on this number, so they
+// all call through here.
+//
+// Entitlement resets on 31 December with no carry-over, so only days falling
+// inside `year` count: leave that runs over the year end is split, its December
+// days charged to the old year and the rest to the new one.
+//
+// By default only approved leave counts (what has been taken). Pass
+// `includePending` to also count requests still in progress — used when
+// checking a new request, so two pending requests cannot together overdraw.
+export async function getDaysChargedInYear(
+  staffId: string,
+  year: number,
+  opts: { includePending?: boolean; excludeRequestId?: string } = {}
+): Promise<number> {
+  const supabase = createServerClient();
+  const statuses: WorkflowStatus[] = opts.includePending
+    ? ["approved", "pending_supervisor", "pending_branch_head"]
+    : ["approved"];
+
+  let query = supabase
+    .from("leave_requests")
+    .select("status, date_departure, days_required, recommendation_days, days_approved")
+    .eq("staff_id", staffId)
+    .in("status", statuses)
+    // Any period that touches the year: starts before it ends, returns after it starts.
+    .lt("date_departure", `${year + 1}-01-01`)
+    .gt("date_return", `${year}-01-01`);
+  if (opts.excludeRequestId) query = query.neq("id", opts.excludeRequestId);
+
+  const { data, error } = await query;
+  if (error) throw error;
+  return daysChargedInYear(data ?? [], year);
+}
+
 // Days of approved leave a staff member has taken in a given calendar year.
-// Single source of truth — the leave request action and every dashboard that
-// displays a balance must agree on this number, so they all call through here.
 export async function getDaysAlreadyTaken(
   staffId: string,
   year: number = new Date().getFullYear()
 ): Promise<number> {
-  const supabase = createServerClient();
-  const { data } = await supabase
-    .from("leave_requests")
-    .select("days_approved, days_required")
-    .eq("staff_id", staffId)
-    .eq("status", "approved")
-    .gte("date_departure", `${year}-01-01`)
-    .lt("date_departure", `${year + 1}-01-01`);
+  return getDaysChargedInYear(staffId, year);
+}
 
-  return (data ?? []).reduce(
-    (sum, row) => sum + (row.days_approved ?? row.days_required ?? 0),
-    0
-  );
+// Approved days taken in `year`, for every staff member at once (dashboards).
+export async function getDaysTakenByStaff(year: number): Promise<Map<string, number>> {
+  const supabase = createServerClient();
+  const { data, error } = await supabase
+    .from("leave_requests")
+    .select("staff_id, status, date_departure, days_required, recommendation_days, days_approved")
+    .eq("status", "approved")
+    .lt("date_departure", `${year + 1}-01-01`)
+    .gt("date_return", `${year}-01-01`);
+  if (error) throw error;
+
+  const rowsByStaff = new Map<string, NonNullable<typeof data>>();
+  for (const row of data ?? []) {
+    if (!row.staff_id) continue;
+    const rows = rowsByStaff.get(row.staff_id) ?? [];
+    rows.push(row);
+    rowsByStaff.set(row.staff_id, rows);
+  }
+
+  const taken = new Map<string, number>();
+  for (const [staffId, rows] of rowsByStaff) taken.set(staffId, daysChargedInYear(rows, year));
+  return taken;
 }
 
 export async function getStaffForUser(authUserId: string): Promise<StaffWithBalance | null> {
@@ -102,25 +150,12 @@ export async function getStaffForUser(authUserId: string): Promise<StaffWithBala
 export async function getStaffList(): Promise<StaffWithBalance[]> {
   const supabase = createServerClient();
 
-  const currentYear = new Date().getFullYear();
-  const [staffResult, approvedResult] = await Promise.all([
+  const [staffResult, takenByStaffId] = await Promise.all([
     supabase.from("staff").select("*").order("name"),
-    supabase
-      .from("leave_requests")
-      .select("staff_id, days_approved, days_required")
-      .eq("status", "approved")
-      .gte("date_departure", `${currentYear}-01-01`)
-      .lt("date_departure", `${currentYear + 1}-01-01`),
+    getDaysTakenByStaff(new Date().getFullYear()),
   ]);
 
   if (staffResult.error) throw staffResult.error;
-  if (approvedResult.error) throw approvedResult.error;
-
-  const takenByStaffId = new Map<string, number>();
-  for (const row of approvedResult.data ?? []) {
-    const days = row.days_approved ?? row.days_required ?? 0;
-    if (row.staff_id) takenByStaffId.set(row.staff_id, (takenByStaffId.get(row.staff_id) ?? 0) + days);
-  }
 
   return (staffResult.data ?? []).map((staff) => ({
     ...staff,

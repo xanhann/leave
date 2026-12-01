@@ -2,6 +2,8 @@
 
 import { createServerClient } from "@/lib/supabase/server-client";
 import { calculateReturnDate } from "@/lib/working-days";
+import { getDaysChargedInYear } from "@/lib/data/staff";
+import { describeShortfall, findBalanceShortfall, yearOf } from "@/lib/leave-balance";
 import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
 import {
   notifyBranchHeadPendingApproval,
@@ -33,7 +35,13 @@ async function getCurrentStaff() {
 // approval ≤ recommendation) must also hold here, so both guards return the
 // figures needed to re-check them server-side.
 type RequestGuard =
-  | { ok: true; daysRequired: number; recommendationDays: number | null; dateDeparture: string }
+  | {
+      ok: true;
+      daysRequired: number;
+      recommendationDays: number | null;
+      dateDeparture: string;
+      staffId: string | null;
+    }
   | { ok: false; error: string };
 
 function toWholeNumber(value: unknown): number | null {
@@ -49,7 +57,7 @@ async function verifyApplicantSupervisor(
 ): Promise<RequestGuard> {
   const { data: req } = await db
     .from("leave_requests")
-    .select("selected_supervisor_id, days_required, recommendation_days, date_departure")
+    .select("selected_supervisor_id, staff_id, days_required, recommendation_days, date_departure")
     .eq("id", requestId)
     .single();
   if (!req) return { ok: false, error: "Request not found." };
@@ -60,6 +68,7 @@ async function verifyApplicantSupervisor(
     daysRequired: req.days_required,
     recommendationDays: req.recommendation_days,
     dateDeparture: req.date_departure,
+    staffId: req.staff_id,
   };
 }
 
@@ -71,7 +80,7 @@ async function verifyApplicantBranchHead(
 ): Promise<RequestGuard> {
   const { data: req } = await db
     .from("leave_requests")
-    .select("selected_approving_authority_id, days_required, recommendation_days, date_departure")
+    .select("selected_approving_authority_id, staff_id, days_required, recommendation_days, date_departure")
     .eq("id", requestId)
     .single();
   if (!req) return { ok: false, error: "Request not found." };
@@ -82,6 +91,7 @@ async function verifyApplicantBranchHead(
     daysRequired: req.days_required,
     recommendationDays: req.recommendation_days,
     dateDeparture: req.date_departure,
+    staffId: req.staff_id,
   };
 }
 
@@ -208,6 +218,36 @@ export async function approveByBranchHead(
     advance = toWholeNumber(leaveAdvanceAmount);
     if (advance === null || advance < 0)
       return { success: false, error: "Leave advance must be zero or greater." };
+  }
+
+  // Approval is the point leave is actually granted, so it must still fit the
+  // applicant's balance for each year it falls in. Only approved leave counts
+  // here — other requests still in progress are checked when they are approved.
+  if (guard.staffId) {
+    const { data: applicant } = await db
+      .from("staff")
+      .select("annual_entitlement")
+      .eq("id", guard.staffId)
+      .single();
+    if (applicant) {
+      const leaveYear = yearOf(guard.dateDeparture);
+      const usedByYear = new Map<number, number>();
+      for (const year of [leaveYear, leaveYear + 1, leaveYear + 2]) {
+        usedByYear.set(year, await getDaysChargedInYear(guard.staffId, year));
+      }
+      const shortfall = findBalanceShortfall(
+        guard.dateDeparture,
+        days,
+        applicant.annual_entitlement,
+        (year) => usedByYear.get(year) ?? 0
+      );
+      if (shortfall) {
+        return {
+          success: false,
+          error: `${describeShortfall(shortfall)} Approve fewer days, or reject the request.`,
+        };
+      }
+    }
   }
 
   // The stored return date was derived from the days originally requested. If a

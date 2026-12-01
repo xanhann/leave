@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerClient } from "@/lib/supabase/server-client";
 import type { StaffWithBalance } from "@/types/database";
+import { getDaysTakenByStaff } from "./staff";
 import { REQUEST_SUMMARY_COLUMNS, toRequestSummaries, type AllRequestSummary } from "./shared";
 
 export type { AllRequestSummary } from "./shared";
@@ -81,23 +82,10 @@ export async function getBranchHeadAllRequests(branchHeadId: string): Promise<Al
 
 export async function getOrgStaffBalances(): Promise<StaffWithBalance[]> {
   const supabase = createServerClient();
-  const currentYear = new Date().getFullYear();
-
-  const [staffResult, takenResult] = await Promise.all([
+  const [staffResult, takenMap] = await Promise.all([
     supabase.from("staff").select("*").neq("role", "admin").order("name"),
-    supabase
-      .from("leave_requests")
-      .select("staff_id, days_approved, days_required")
-      .eq("status", "approved")
-      .gte("date_departure", `${currentYear}-01-01`)
-      .lt("date_departure", `${currentYear + 1}-01-01`),
+    getDaysTakenByStaff(new Date().getFullYear()),
   ]);
-
-  const takenMap = new Map<string, number>();
-  for (const r of takenResult.data ?? []) {
-    const days = r.days_approved ?? r.days_required ?? 0;
-    if (r.staff_id) takenMap.set(r.staff_id, (takenMap.get(r.staff_id) ?? 0) + days);
-  }
 
   return (staffResult.data ?? []).map((s) => ({
     ...s,

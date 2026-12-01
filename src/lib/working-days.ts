@@ -189,3 +189,31 @@ export function periodsOverlap(
 ): boolean {
   return aDeparture < bReturn && aReturn > bDeparture;
 }
+
+/**
+ * Splits a leave period's days by calendar year.
+ *
+ * Leave entitlement resets on 31 December and nothing carries forward, so a
+ * period that runs over the year end is charged partly to each year: the days
+ * up to 31 December against the old year, the rest against the new one. Days
+ * are counted exactly as `addWorkingDays` counts them — the departure date is
+ * day 1, then each following working day.
+ */
+export function leaveDaysByYear(startDateStr: string, days: number): Map<number, number> {
+  const byYear = new Map<number, number>();
+  if (!Number.isFinite(days) || days < 1) return byYear;
+
+  const charge = (d: Date) => byYear.set(d.getFullYear(), (byYear.get(d.getFullYear()) ?? 0) + 1);
+
+  let d = parseDate(startDateStr);
+  charge(d); // start date is day 1
+  let counted = 1;
+  while (counted < days) {
+    d = addDays(d, 1);
+    if (isWorkingDay(formatDate(d))) {
+      charge(d);
+      counted++;
+    }
+  }
+  return byYear;
+}

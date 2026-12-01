@@ -2,7 +2,8 @@
 
 import { createServerClient } from "@/lib/supabase/server-client";
 import { createAuthServerClient } from "@/lib/supabase/auth-server-client";
-import { getDaysAlreadyTaken } from "@/lib/data/staff";
+import { getDaysAlreadyTaken, getDaysChargedInYear } from "@/lib/data/staff";
+import { describeShortfall, findBalanceShortfall, yearOf } from "@/lib/leave-balance";
 import { findClashingRequest, describeClash } from "@/lib/data/leave-requests";
 import { notifySupervisorNewRequest } from "@/lib/email/notifications";
 import { calculateReturnDate, isWorkingDay, todayISO } from "@/lib/working-days";
@@ -11,9 +12,9 @@ import type { LeaveRequestRow } from "@/types/database";
 // Only the facts the applicant actually gets to assert are accepted here.
 // The staff record, entitlement, days already taken, and date of return are all
 // derived server-side — a client cannot influence its own leave balance.
+// There is no carried-over leave to assert: entitlement resets on 31 December.
 export interface SubmitLeaveRequestInput {
   selectedSupervisorId: string;
-  previousYearApproved: number;
   daysRequired: number;
   dateDeparture: string;
   leaveAddress: string;
@@ -103,16 +104,33 @@ export async function submitLeaveRequest(
   }
 
   // ── Derive the entitlement snapshot server-side ────────────────────────────
+  // The figures printed on the form describe the year the leave starts in, not
+  // the year the form is filled in — a December request for January leave is
+  // drawn from the new year's entitlement.
+  const leaveYear = yearOf(input.dateDeparture);
   const currentYearEntitlement = me.annual_entitlement;
-  const daysAlreadyTaken = await getDaysAlreadyTaken(me.id);
+  const daysAlreadyTaken = await getDaysAlreadyTaken(me.id, leaveYear);
 
-  // Carried-over leave is self-declared on the paper form and has no record in
-  // the database, so it is clamped to at most one year's entitlement. This is
-  // the only entitlement figure the applicant can influence at all.
-  const previousYearApproved = Math.min(
-    Math.max(toWholeNumber(input.previousYearApproved) ?? 0, 0),
-    currentYearEntitlement
+  // Leave resets on 31 December and nothing is carried forward.
+  const previousYearApproved = 0;
+
+  // ── The request must fit the remaining balance ─────────────────────────────
+  // Counted against approved leave and requests still in progress, so two
+  // pending requests cannot together exceed the entitlement. Leave running over
+  // the year end must fit each year's balance for the days falling in it.
+  const usedByYear = new Map<number, number>();
+  for (const year of [leaveYear, leaveYear + 1, leaveYear + 2]) {
+    usedByYear.set(year, await getDaysChargedInYear(me.id, year, { includePending: true }));
+  }
+  const shortfall = findBalanceShortfall(
+    input.dateDeparture,
+    daysRequired,
+    currentYearEntitlement,
+    (year) => usedByYear.get(year) ?? 0
   );
+  if (shortfall) {
+    return { success: false, error: describeShortfall(shortfall) };
+  }
 
   const dateReturn = calculateReturnDate(input.dateDeparture, daysRequired);
 
