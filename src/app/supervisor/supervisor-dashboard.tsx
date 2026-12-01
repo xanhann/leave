@@ -546,7 +546,7 @@ export function SupervisorDashboard({
                         <button
                           type="button"
                           onClick={() => openModal(req.id)}
-                          className="rounded-lg bg-brand-primary shadow-sm shadow-indigo-500/25 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-primary-hover"
+                          className="rounded-lg bg-brand-primary shadow-sm px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-primary-hover"
                         >
                           View Request
                         </button>

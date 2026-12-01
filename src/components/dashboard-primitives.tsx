@@ -61,17 +61,17 @@ export function StatCard({
   onClick?: () => void;
 }) {
   const base =
-    "group relative w-full overflow-hidden text-left rounded-xl border p-4 shadow-sm transition-all focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/20";
+    "group relative w-full overflow-hidden text-left rounded-xl border p-4 shadow-sm transition-all focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20";
   const style = active
     ? "border-brand-primary bg-brand-tint ring-1 ring-brand-primary"
     : onClick
-      ? "border-slate-200/80 bg-white hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md cursor-pointer"
+      ? "border-slate-200/80 bg-white hover:-translate-y-0.5 hover:border-blue-300 hover:shadow-md cursor-pointer"
       : "border-slate-200/80 bg-white cursor-default";
   return (
     <button type="button" onClick={onClick} className={`${base} ${style}`}>
       <span
         aria-hidden="true"
-        className={`absolute inset-y-0 left-0 w-1 ${active ? "bg-brand-primary" : "bg-gradient-to-b from-indigo-500 to-cyan-400 opacity-0 transition-opacity group-hover:opacity-100"}`}
+        className={`absolute inset-y-0 left-0 w-1 ${active ? "bg-brand-primary" : "bg-brand-primary opacity-0 transition-opacity group-hover:opacity-100"}`}
       />
       <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
       <p className={`mt-1.5 text-3xl font-semibold tabular-nums tracking-tight ${accent ?? "text-slate-900"}`}>{value}</p>
@@ -135,7 +135,7 @@ export function LeaveHistoryPanel({
   const barColor = pct >= 95 ? "bg-red-400" : pct >= 70 ? "bg-amber-400" : "bg-brand-primary";
 
   return (
-    <div className="mt-4 rounded-xl border border-indigo-100 bg-brand-tint/60 p-4">
+    <div className="mt-4 rounded-xl border border-blue-100 bg-brand-tint/60 p-4">
       <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
         Staff Leave History
       </p>

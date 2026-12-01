@@ -34,45 +34,29 @@ export default function LoginPage() {
   return (
     <main className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
       {/* Brand panel — hidden on small screens */}
-      <section className="relative hidden overflow-hidden bg-gradient-to-br from-brand-ink via-brand-ink-2 to-indigo-700 p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-cyan-400/20 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-40 -left-24 h-[28rem] w-[28rem] rounded-full bg-indigo-400/20 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.07]"
-          style={{
-            backgroundImage:
-              "linear-gradient(white 1px, transparent 1px), linear-gradient(90deg, white 1px, transparent 1px)",
-            backgroundSize: "44px 44px",
-          }}
-        />
+      <section className="relative hidden overflow-hidden bg-brand-ink p-12 text-white lg:flex lg:flex-col lg:justify-between">
 
         <div className="relative">
           <Logo variant="full" iconSize={44} />
         </div>
 
         <div className="relative max-w-md">
-          <h1 className="text-4xl font-semibold leading-tight tracking-tight">
-            Leave, applied for and approved — <span className="text-cyan-300">in one place.</span>
+          <span aria-hidden="true" className="mb-6 block h-1 w-12 rounded-full bg-brand-accent" />
+          <h1 className="text-3xl font-semibold leading-tight tracking-tight">
+            Leave Application System
           </h1>
-          <p className="mt-4 text-base leading-relaxed text-indigo-100/80">
-            Submit a request, follow it through your supervisor and branch head, and print the
-            approved form when it is done.
+          <p className="mt-4 text-base leading-relaxed text-slate-100/80">
+            Apply for leave, track its approval through your supervisor and branch head, and
+            print the approved form.
           </p>
-          <ul className="mt-8 space-y-3 text-sm text-indigo-100/90">
+          <ul className="mt-8 space-y-3 text-sm text-slate-100/90">
             {[
               "Balances and return dates calculated for you",
               "Live status as your request moves along",
               "Official A4 form, ready to print",
             ].map((item) => (
               <li key={item} className="flex items-center gap-3">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-cyan-400/20 text-cyan-300">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand-accent/20 text-brand-accent">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M5 12l5 5L20 7" />
                   </svg>
@@ -83,7 +67,7 @@ export default function LoginPage() {
           </ul>
         </div>
 
-        <p className="relative text-xs text-indigo-200/60">Audit Service · Leave Application System</p>
+        <p className="relative text-xs text-slate-200/60">Audit Service · Leave Application System</p>
       </section>
 
       {/* Sign-in panel */}
@@ -146,7 +130,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="mt-1 rounded-lg bg-brand-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-indigo-500/30 transition-colors hover:bg-brand-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                className="mt-1 rounded-lg bg-brand-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? "Signing in…" : "Sign in"}
               </button>

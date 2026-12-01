@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 // "With Branch Head" because it has left their tray — so the label is overridable.
 const STATUS: Record<string, { label: string; style: string }> = {
   pending_supervisor: { label: "Pending Supervisor", style: "bg-amber-50 text-amber-800 ring-amber-600/20 before:bg-amber-500" },
-  pending_branch_head: { label: "Pending Branch Head", style: "bg-indigo-50 text-indigo-700 ring-indigo-600/20 before:bg-indigo-500" },
+  pending_branch_head: { label: "Pending Branch Head", style: "bg-blue-50 text-blue-700 ring-blue-600/20 before:bg-blue-500" },
   approved: { label: "Approved", style: "bg-emerald-50 text-emerald-700 ring-emerald-600/20 before:bg-emerald-500" },
   rejected: { label: "Rejected", style: "bg-red-50 text-red-700 ring-red-600/20 before:bg-red-500" },
   pending: { label: "Pending", style: "bg-amber-50 text-amber-800 ring-amber-600/20 before:bg-amber-500" },

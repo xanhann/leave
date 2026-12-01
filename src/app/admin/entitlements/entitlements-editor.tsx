@@ -198,7 +198,7 @@ export function EntitlementsEditor({ entitlements }: Props) {
           type="button"
           onClick={handleSave}
           disabled={saving || !hasUnsaved || invalid.length > 0}
-          className="rounded-lg bg-brand-primary shadow-sm shadow-indigo-500/25 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-50"
+          className="rounded-lg bg-brand-primary shadow-sm px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-50"
         >
           {saving ? "Saving…" : "Save Changes"}
         </button>
@@ -235,7 +235,7 @@ export function EntitlementsEditor({ entitlements }: Props) {
               <button
                 type="button"
                 onClick={() => handleApply(pending.rank)}
-                className="rounded-lg bg-brand-primary shadow-sm shadow-indigo-500/25 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-primary-hover"
+                className="rounded-lg bg-brand-primary shadow-sm px-4 py-2 text-sm font-semibold text-white hover:bg-brand-primary-hover"
               >
                 Apply to {pending.outOfStepCount}{" "}
                 {pending.outOfStepCount === 1 ? "person" : "people"}

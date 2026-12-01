@@ -95,7 +95,7 @@ export function ResetPasswordSection({ staffId, action }: Props) {
               type="button"
               onClick={handleReset}
               disabled={loading || password.trim().length < 6}
-              className="rounded-lg bg-brand-primary shadow-sm shadow-indigo-500/25 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-60"
+              className="rounded-lg bg-brand-primary shadow-sm px-4 py-2 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-60"
             >
               {loading ? "Resetting…" : "Set Password"}
             </button>

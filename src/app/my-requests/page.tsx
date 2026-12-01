@@ -100,7 +100,7 @@ export default async function MyRequestsPage() {
           </div>
           <Link
             href="/new-request"
-            className="rounded-lg bg-brand-primary shadow-sm shadow-indigo-500/25 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-primary-hover"
+            className="rounded-lg bg-brand-primary shadow-sm px-4 py-2 text-sm font-semibold text-white hover:bg-brand-primary-hover"
           >
             + New Request
           </Link>

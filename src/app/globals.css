@@ -11,19 +11,19 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 
-  /* IS Audit brand colours — slate + indigo.
+  /* IS Audit brand colours — official navy.
      ink:      nav bar and dark panels
      primary:  buttons, links, focus rings, progress bars
-     accent:   highlights (active nav item, logo, small markers)
+     accent:   small highlights only (current nav item, logo mark)
      light:    page background
      tint:     selected / hovered rows and cards */
-  --color-brand-ink:           #1e1b4b;
-  --color-brand-ink-2:         #312e81;
-  --color-brand-primary:       #4f46e5;
-  --color-brand-primary-hover: #4338ca;
-  --color-brand-accent:        #06b6d4;
-  --color-brand-light:         #f8fafc;
-  --color-brand-tint:          #eef2ff;
+  --color-brand-ink:           #14234b;
+  --color-brand-ink-2:         #1b2d5c;
+  --color-brand-primary:       #1e3a8a;
+  --color-brand-primary-hover: #172e6e;
+  --color-brand-accent:        #b8923a;
+  --color-brand-light:         #f6f7f9;
+  --color-brand-tint:          #eef2f8;
 }
 
 body {
@@ -38,7 +38,7 @@ h1, h2, h3 {
 }
 
 ::selection {
-  background: #c7d2fe;
+  background: #dbe3f0;
 }
 
 /* Cursive / signature utility */

@@ -92,9 +92,9 @@ export function Nav({ email, role }: NavProps) {
   const isActive = (href: string) => href === activeHref;
 
   return (
-    <header className="no-print sticky top-0 z-40 border-b border-white/10 bg-gradient-to-r from-brand-ink via-brand-ink to-brand-ink-2 shadow-lg shadow-indigo-950/20">
+    <header className="no-print sticky top-0 z-40 border-b border-white/10 bg-brand-ink shadow-lg">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3">
-        <Link href="/" className="shrink-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300">
+        <Link href="/" className="shrink-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent">
           <Logo variant="compact" iconSize={34} />
         </Link>
 
@@ -108,12 +108,12 @@ export function Nav({ email, role }: NavProps) {
                 href={l.href}
                 aria-current={active ? "page" : undefined}
                 className={`relative rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                  active ? "bg-white/10 text-white" : "text-indigo-200 hover:bg-white/5 hover:text-white"
+                  active ? "bg-white/10 text-white" : "text-slate-200 hover:bg-white/5 hover:text-white"
                 }`}
               >
                 {l.label}
                 {active && (
-                  <span className="absolute inset-x-3 -bottom-[13px] h-0.5 rounded-full bg-cyan-400" />
+                  <span className="absolute inset-x-3 -bottom-[13px] h-0.5 rounded-full bg-brand-accent" />
                 )}
               </Link>
             );
@@ -123,12 +123,12 @@ export function Nav({ email, role }: NavProps) {
         {/* Desktop user chip */}
         <div className="hidden items-center gap-3 md:flex">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-indigo-500 text-xs font-semibold text-white ring-2 ring-white/20">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-xs font-semibold text-white ring-2 ring-white/20">
               {initials(email)}
             </span>
             <div className="hidden flex-col leading-tight lg:flex">
               <span className="max-w-[180px] truncate text-xs font-medium text-white">{email}</span>
-              {role && <span className="text-[11px] text-indigo-300">{ROLE_LABEL[role]}</span>}
+              {role && <span className="text-[11px] text-slate-300">{ROLE_LABEL[role]}</span>}
             </div>
           </div>
           <SignOutButton />
@@ -140,7 +140,7 @@ export function Nav({ email, role }: NavProps) {
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           aria-label={open ? "Close menu" : "Open menu"}
-          className="rounded-lg p-2 text-indigo-100 hover:bg-white/10 md:hidden"
+          className="rounded-lg p-2 text-slate-100 hover:bg-white/10 md:hidden"
         >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
@@ -161,7 +161,7 @@ export function Nav({ email, role }: NavProps) {
                   onClick={() => setOpen(false)}
                   aria-current={active ? "page" : undefined}
                   className={`rounded-lg px-3 py-2.5 text-sm font-medium ${
-                    active ? "bg-white/10 text-white" : "text-indigo-200 hover:bg-white/5 hover:text-white"
+                    active ? "bg-white/10 text-white" : "text-slate-200 hover:bg-white/5 hover:text-white"
                   }`}
                 >
                   {l.label}
@@ -171,12 +171,12 @@ export function Nav({ email, role }: NavProps) {
           </nav>
           <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-indigo-500 text-xs font-semibold text-white">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-xs font-semibold text-white">
                 {initials(email)}
               </span>
               <div className="flex flex-col leading-tight">
                 <span className="text-xs font-medium text-white">{email}</span>
-                {role && <span className="text-[11px] text-indigo-300">{ROLE_LABEL[role]}</span>}
+                {role && <span className="text-[11px] text-slate-300">{ROLE_LABEL[role]}</span>}
               </div>
             </div>
             <SignOutButton />

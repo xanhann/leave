@@ -220,7 +220,7 @@ export function LeaveRequestForm({ staff, supervisors, activePeriods, balances }
           </button>
           <a
             href="/my-requests"
-            className="rounded-lg bg-brand-primary shadow-sm shadow-indigo-500/25 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-primary-hover"
+            className="rounded-lg bg-brand-primary shadow-sm px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-primary-hover"
           >
             View My Requests
           </a>
@@ -499,7 +499,7 @@ export function LeaveRequestForm({ staff, supervisors, activePeriods, balances }
         <button
           type="submit"
           disabled={submitting || supervisors.length === 0 || !!balanceError}
-          className="rounded-lg bg-brand-primary shadow-sm shadow-indigo-500/25 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-primary-hover focus:outline-none focus:ring-2 focus:ring-brand-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-lg bg-brand-primary shadow-sm px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-primary-hover focus:outline-none focus:ring-2 focus:ring-brand-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting ? "Submitting…" : "Submit Leave Request"}
         </button>

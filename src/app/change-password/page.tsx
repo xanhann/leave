@@ -53,9 +53,9 @@ export default function ChangePasswordPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-brand-tint via-brand-light to-brand-light px-4 py-12">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-brand-light px-4 py-12">
       <div className="mb-8 flex flex-col items-center gap-4">
-        <div className="rounded-2xl shadow-xl shadow-indigo-500/20">
+        <div className="rounded-2xl shadow-xl">
           <Logo variant="icon" iconSize={64} />
         </div>
         <div className="text-center">
@@ -118,7 +118,7 @@ export default function ChangePasswordPage() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-1 rounded-lg bg-brand-primary shadow-sm shadow-indigo-500/25 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:cursor-not-allowed disabled:opacity-60 transition-colors"
+              className="mt-1 rounded-lg bg-brand-primary shadow-sm px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:cursor-not-allowed disabled:opacity-60 transition-colors"
             >
               {loading ? "Saving…" : "Set Password & Continue"}
             </button>

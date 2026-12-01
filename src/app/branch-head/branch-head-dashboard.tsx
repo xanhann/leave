@@ -503,12 +503,12 @@ export function BranchHeadDashboard({ requests, allRequests, stats, orgStaff, br
             No requests pending your approval.
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-indigo-200 bg-white shadow-sm">
+          <div className="overflow-x-auto rounded-lg border border-blue-200 bg-white shadow-sm">
             <table className="w-full min-w-[560px] text-sm">
-              <thead className="border-b border-indigo-100 bg-brand-tint">
+              <thead className="border-b border-blue-100 bg-brand-tint">
                 <tr>
                   {["Staff", "Rank", "Submitted", "Days Requested", "Departure", ""].map((h) => (
-                    <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-indigo-800">{h}</th>
+                    <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-blue-800">{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -533,7 +533,7 @@ export function BranchHeadDashboard({ requests, allRequests, stats, orgStaff, br
                         <button
                           type="button"
                           onClick={() => openModal(req.id)}
-                          className="rounded-lg bg-brand-primary shadow-sm shadow-indigo-500/25 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-primary-hover"
+                          className="rounded-lg bg-brand-primary shadow-sm px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-primary-hover"
                         >
                           View Request
                         </button>
@@ -579,7 +579,7 @@ export function BranchHeadDashboard({ requests, allRequests, stats, orgStaff, br
       )}
 
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-lg border border-indigo-300 bg-brand-tint px-4 py-3 text-sm font-medium text-indigo-800 shadow-lg">
+        <div className="fixed bottom-6 right-6 z-50 rounded-lg border border-blue-300 bg-brand-tint px-4 py-3 text-sm font-medium text-blue-800 shadow-lg">
           {toast}
         </div>
       )}

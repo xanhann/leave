@@ -289,7 +289,7 @@ export function StaffForm({ allStaff, entitlementByRank, initial, action, submit
         <button
           type="submit"
           disabled={loading}
-          className="rounded-lg bg-brand-primary shadow-sm shadow-indigo-500/25 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-60"
+          className="rounded-lg bg-brand-primary shadow-sm px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-60"
         >
           {loading ? "Saving…" : submitLabel}
         </button>
