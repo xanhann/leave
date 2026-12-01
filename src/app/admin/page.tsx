@@ -19,7 +19,7 @@ function StatCard({
   sub?: string;
 }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm">
       <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
       <p className="mt-2 text-3xl font-bold text-slate-900">{value}</p>
       {sub && <p className="mt-1 text-xs text-slate-400">{sub}</p>}
@@ -50,25 +50,25 @@ export default async function AdminDashboardPage() {
         {/* Header */}
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Dashboard</h1>
             <p className="mt-1 text-sm text-slate-500">Audit Service · {year} overview</p>
           </div>
           <div className="flex gap-3">
             <Link
               href="/admin/entitlements"
-              className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-light shadow-sm"
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-tint/60 shadow-sm"
             >
               Leave Entitlements
             </Link>
             <Link
               href="/admin/staff"
-              className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-light shadow-sm"
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-tint/60 shadow-sm"
             >
               Staff Directory
             </Link>
             <Link
               href="/admin/new"
-              className="rounded-md bg-brand-dark px-4 py-2 text-sm font-semibold text-white hover:bg-brand-mid"
+              className="rounded-lg bg-brand-primary shadow-sm shadow-indigo-500/25 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-primary-hover"
             >
               + Add Staff
             </Link>
@@ -143,11 +143,11 @@ export default async function AdminDashboardPage() {
             Pending Approvals
           </h2>
           {stats.pendingPipeline.length === 0 ? (
-            <div className="rounded-lg border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 shadow-sm">
+            <div className="rounded-xl border border-slate-200/80 bg-white p-6 text-center text-sm text-slate-500 shadow-sm">
               No pending requests.
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+            <div className="overflow-x-auto rounded-xl border border-slate-200/80 bg-white shadow-sm">
               <table className="w-full min-w-[620px] text-sm">
                 <thead className="border-b border-slate-200 bg-brand-light">
                   <tr>
@@ -167,7 +167,7 @@ export default async function AdminDashboardPage() {
                   {stats.pendingPipeline.map((item) => (
                     <tr
                       key={item.id}
-                      className={item.isOrphaned ? "bg-red-50 hover:bg-red-100" : "hover:bg-brand-light"}
+                      className={item.isOrphaned ? "bg-red-50 hover:bg-red-100" : "hover:bg-brand-tint/60"}
                     >
                       <td className="px-4 py-3 font-medium text-slate-900">
                         {item.staffName}
@@ -205,7 +205,7 @@ export default async function AdminDashboardPage() {
               Manage staff →
             </Link>
           </div>
-          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+          <div className="overflow-x-auto rounded-xl border border-slate-200/80 bg-white shadow-sm">
             <table className="w-full min-w-[500px] text-sm">
               <thead className="border-b border-slate-200 bg-brand-light">
                 <tr>
@@ -232,9 +232,9 @@ export default async function AdminDashboardPage() {
                           )
                         : 0;
                     const barColor =
-                      pct >= 95 ? "bg-red-400" : pct >= 80 ? "bg-amber-400" : "bg-brand-green";
+                      pct >= 95 ? "bg-red-400" : pct >= 80 ? "bg-amber-400" : "bg-brand-primary";
                     return (
-                      <tr key={s.id} className="hover:bg-brand-light">
+                      <tr key={s.id} className="transition-colors hover:bg-brand-tint/60">
                         <td className="px-4 py-3 font-medium text-slate-900">{s.name}</td>
                         <td className="px-4 py-3 text-slate-600">{s.rank}</td>
                         <td className="px-4 py-3 text-center text-slate-600">

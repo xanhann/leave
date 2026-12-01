@@ -37,11 +37,11 @@ export default async function EditStaffPage({ params }: { params: Promise<{ id: 
     <main className="flex-1 bg-brand-light py-10">
       <div className="mx-auto w-full max-w-3xl px-4">
         <header className="mb-8">
-          <h1 className="text-2xl font-bold text-slate-900">Edit Staff Member</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Edit Staff Member</h1>
           <p className="mt-1 text-sm text-slate-600">{staffMember.name}</p>
         </header>
 
-        <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <div className="rounded-xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
           <StaffForm
             allStaff={allStaff}
             entitlementByRank={entitlementByRank}

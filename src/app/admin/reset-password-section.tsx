@@ -49,7 +49,7 @@ export function ResetPasswordSection({ staffId, action }: Props) {
           <button
             type="button"
             onClick={() => { setOpen(true); setSuccess(false); setError(null); }}
-            className="shrink-0 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-brand-light"
+            className="shrink-0 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-brand-tint/60"
           >
             Reset
           </button>
@@ -57,7 +57,7 @@ export function ResetPasswordSection({ staffId, action }: Props) {
       </div>
 
       {success && (
-        <p className="mt-3 rounded-md border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-700">
+        <p className="mt-3 rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
           Password reset. The staff member will be prompted to set a new password on next login.
         </p>
       )}
@@ -87,7 +87,7 @@ export function ResetPasswordSection({ staffId, action }: Props) {
               type="button"
               onClick={() => { setOpen(false); setError(null); setPassword(DEFAULT_TEMP_PASSWORD); }}
               disabled={loading}
-              className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
             >
               Cancel
             </button>
@@ -95,7 +95,7 @@ export function ResetPasswordSection({ staffId, action }: Props) {
               type="button"
               onClick={handleReset}
               disabled={loading || password.trim().length < 6}
-              className="rounded-md bg-brand-dark px-4 py-2 text-sm font-semibold text-white hover:bg-brand-mid disabled:opacity-60"
+              className="rounded-lg bg-brand-primary shadow-sm shadow-indigo-500/25 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-60"
             >
               {loading ? "Resetting…" : "Set Password"}
             </button>

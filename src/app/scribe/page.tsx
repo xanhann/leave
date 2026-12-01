@@ -26,7 +26,7 @@ export default async function ScribePage() {
     <main className="flex-1 bg-brand-light py-10">
       <div className="mx-auto w-full max-w-5xl px-4">
         <header className="mb-8">
-          <h1 className="text-2xl font-bold text-slate-900">Scribe Dashboard</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Scribe Dashboard</h1>
           <p className="mt-1 text-sm text-slate-600">{me.name} · {me.rank}</p>
         </header>
         <ScribeDashboard

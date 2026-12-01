@@ -13,24 +13,31 @@ function BalanceBar({ taken, total }: { taken: number; total: number }) {
   const pct = total > 0 ? Math.min(100, Math.round((taken / total) * 100)) : 0;
   const remaining = Math.max(0, total - taken);
   const barColor =
-    pct >= 95 ? "bg-red-500" : pct >= 80 ? "bg-amber-400" : "bg-brand-green";
+    pct >= 95 ? "bg-red-400" : pct >= 80 ? "bg-amber-300" : "bg-gradient-to-r from-cyan-300 to-white";
 
   return (
     <div>
-      <div className="mb-1.5 flex items-end justify-between text-xs text-slate-500">
-        <span>{taken} day{taken !== 1 ? "s" : ""} taken</span>
-        <span className="font-semibold text-slate-700">
-          {remaining} day{remaining !== 1 ? "s" : ""} remaining
-        </span>
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <p className="text-5xl font-semibold tabular-nums tracking-tight">{remaining}</p>
+          <p className="mt-1 text-sm text-indigo-100/80">
+            day{remaining !== 1 ? "s" : ""} of leave remaining this year
+          </p>
+        </div>
+        <div className="text-right text-sm text-indigo-100/80">
+          <p>
+            <span className="font-semibold text-white">{taken}</span> taken
+          </p>
+          <p>
+            of <span className="font-semibold text-white">{total}</span> days
+          </p>
+        </div>
       </div>
-      <div className="h-3 overflow-hidden rounded-full bg-slate-200">
-        <div
-          className={`h-full rounded-full ${barColor} transition-all`}
-          style={{ width: `${pct}%` }}
-        />
+      <div className="mt-5 h-2.5 overflow-hidden rounded-full bg-white/15">
+        <div className={`h-full rounded-full ${barColor} transition-all`} style={{ width: `${pct}%` }} />
       </div>
-      <p className="mt-1.5 text-xs text-slate-400">
-        {pct}% used of {total}-day annual entitlement
+      <p className="mt-2 text-xs text-indigo-100/70">
+        {pct}% used · resets on 31 December, unused days are not carried forward
       </p>
     </div>
   );
@@ -56,7 +63,7 @@ function PendingStageIndicator({ status }: { status: WorkflowStatus }) {
             <div className="flex flex-col items-center">
               <div
                 className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold
-                  ${done ? "bg-brand-green text-white" : active ? "bg-brand-dark text-white" : "bg-slate-200 text-slate-400"}`}
+                  ${done ? "bg-emerald-500 text-white" : active ? "bg-brand-primary text-white ring-4 ring-indigo-100" : "bg-slate-100 text-slate-400 ring-1 ring-slate-200"}`}
               >
                 {done ? "✓" : n}
               </div>
@@ -64,7 +71,7 @@ function PendingStageIndicator({ status }: { status: WorkflowStatus }) {
             </div>
             {i < stages.length - 1 && (
               <div
-                className={`mb-4 mx-1 h-0.5 w-8 ${done ? "bg-brand-green" : "bg-slate-200"}`}
+                className={`mb-4 mx-1 h-0.5 w-8 ${done ? "bg-emerald-400" : "bg-slate-200"}`}
               />
             )}
           </div>
@@ -76,7 +83,7 @@ function PendingStageIndicator({ status }: { status: WorkflowStatus }) {
 
 function RecentRequestCard({ req }: { req: LeaveRequestRow }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm">
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-slate-900">
@@ -95,7 +102,7 @@ function RecentRequestCard({ req }: { req: LeaveRequestRow }) {
         <div className="mt-3 flex justify-end">
           <Link
             href={`/print/${req.id}`}
-            className="text-xs font-medium text-slate-500 hover:text-slate-900 underline"
+            className="text-xs font-medium text-brand-primary hover:text-brand-primary-hover hover:underline"
           >
             Print Form
           </Link>
@@ -140,28 +147,31 @@ export default async function StaffDashboard() {
         {/* Header */}
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">{staff.name}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{staff.name}</h1>
             <p className="mt-1 text-sm text-slate-500">{staff.rank} · {staff.posting_branch}</p>
           </div>
           <Link
             href="/new-request"
-            className="shrink-0 rounded-md bg-brand-dark px-4 py-2 text-sm font-semibold text-white hover:bg-brand-mid"
+            className="shrink-0 rounded-lg bg-brand-primary shadow-sm shadow-indigo-500/25 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-primary-hover"
           >
             + New Request
           </Link>
         </div>
 
         {/* Leave Balance */}
-        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="mb-4 text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Leave Balance
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-ink via-brand-ink-2 to-indigo-600 p-6 text-white shadow-xl shadow-indigo-900/20">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-cyan-400/25 blur-3xl" />
+          <h2 className="relative mb-4 text-xs font-semibold uppercase tracking-wider text-indigo-200">
+            Leave Balance · {new Date().getFullYear()}
           </h2>
-          <BalanceBar taken={staff.daysAlreadyTaken} total={staff.annual_entitlement} />
+          <div className="relative">
+            <BalanceBar taken={staff.daysAlreadyTaken} total={staff.annual_entitlement} />
+          </div>
         </div>
 
         {/* Active Request */}
         {pending && (
-          <div className="rounded-lg border border-sky-200 bg-sky-50 p-5 shadow-sm">
+          <div className="rounded-xl border border-indigo-200 bg-brand-tint p-5 shadow-sm">
             <div className="mb-3 flex items-center justify-between gap-4">
               <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                 Active Request
@@ -187,7 +197,7 @@ export default async function StaffDashboard() {
             {requests.length > 5 && (
               <Link
                 href="/my-requests"
-                className="text-xs font-medium text-slate-500 hover:text-slate-800 underline"
+                className="text-xs font-medium text-brand-primary hover:text-brand-primary-hover hover:underline"
               >
                 View all ({requests.length})
               </Link>
@@ -195,9 +205,9 @@ export default async function StaffDashboard() {
           </div>
 
           {recent.length === 0 ? (
-            <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
+            <div className="rounded-xl border border-slate-200/80 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
               No leave requests yet.{" "}
-              <Link href="/new-request" className="font-medium text-slate-700 underline">
+              <Link href="/new-request" className="font-medium text-brand-primary hover:underline">
                 Submit your first request.
               </Link>
             </div>

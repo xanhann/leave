@@ -326,7 +326,7 @@ export function ImportStaffModal({ entitlementByRank, onClose }: Props) {
               <a
                 href="/api/staff-template"
                 download
-                className="inline-flex w-fit items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-light shadow-sm"
+                className="inline-flex w-fit items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-tint/60 shadow-sm"
               >
                 <svg className="h-4 w-4 text-slate-500" viewBox="0 0 20 20" fill="currentColor">
                   <path fillRule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clipRule="evenodd" />
@@ -343,7 +343,7 @@ export function ImportStaffModal({ entitlementByRank, onClose }: Props) {
                   ref={fileRef}
                   type="file"
                   accept=".xlsx"
-                  className={`${inputClasses} cursor-pointer file:mr-3 file:cursor-pointer file:rounded file:border-0 file:bg-brand-dark file:px-3 file:py-1 file:text-xs file:font-semibold file:text-white`}
+                  className={`${inputClasses} cursor-pointer file:mr-3 file:cursor-pointer file:rounded file:border-0 file:bg-brand-primary file:px-3 file:py-1 file:text-xs file:font-semibold file:text-white`}
                   onChange={handleFileChange}
                   disabled={phase.type === "checking"}
                 />
@@ -368,14 +368,14 @@ export function ImportStaffModal({ entitlementByRank, onClose }: Props) {
               <div className="flex flex-col gap-4">
                 {/* Summary banner */}
                 <div className={`rounded-md border px-4 py-3 text-sm ${allValid
-                    ? "border-green-300 bg-green-50 text-green-800"
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-800"
                     : "border-amber-300 bg-amber-50 text-amber-800"
                   }`}>
                   <span className="font-semibold">
                     {rows.length} {rows.length === 1 ? "row" : "rows"} found
                   </span>
                   {" — "}
-                  <span className="font-semibold text-green-700">{validCount} valid</span>
+                  <span className="font-semibold text-emerald-700">{validCount} valid</span>
                   {errorCount > 0 && (
                     <>, <span className="font-semibold text-red-700">{errorCount} {errorCount === 1 ? "error" : "errors"}</span>. Fix errors in the file and re-upload.</>
                   )}
@@ -397,7 +397,7 @@ export function ImportStaffModal({ entitlementByRank, onClose }: Props) {
                       {rows.map((row) => {
                         const ok = row.errors.length === 0;
                         return (
-                          <tr key={row.index} className={ok ? "hover:bg-brand-light" : "bg-red-50 hover:bg-red-100"}>
+                          <tr key={row.index} className={ok ? "hover:bg-brand-tint/60" : "bg-red-50 hover:bg-red-100"}>
                             <td className="px-3 py-2 text-slate-400 text-xs">{row.index}</td>
                             <td className="px-3 py-2 font-medium text-slate-900">
                               {row.name || <span className="text-slate-400 italic">blank</span>}
@@ -416,7 +416,7 @@ export function ImportStaffModal({ entitlementByRank, onClose }: Props) {
                             </td>
                             <td className="px-3 py-2">
                               {ok ? (
-                                <span className="text-green-700 font-medium text-xs">Valid</span>
+                                <span className="text-emerald-700 font-medium text-xs">Valid</span>
                               ) : (
                                 <ul className="list-disc list-inside text-xs text-red-700 space-y-0.5">
                                   {row.errors.map((err, i) => (
@@ -449,7 +449,7 @@ export function ImportStaffModal({ entitlementByRank, onClose }: Props) {
                 </p>
                 <div className="h-3 w-full overflow-hidden rounded-full bg-slate-200">
                   <div
-                    className="h-full rounded-full bg-brand-green transition-all duration-300"
+                    className="h-full rounded-full bg-brand-primary transition-all duration-300"
                     style={{ width: `${pct}%` }}
                   />
                 </div>
@@ -476,7 +476,7 @@ export function ImportStaffModal({ entitlementByRank, onClose }: Props) {
             return (
               <div className="flex flex-col gap-4 py-2">
                 <div className={`rounded-md border px-4 py-3 text-sm ${failures.length === 0
-                    ? "border-green-300 bg-green-50 text-green-800"
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-800"
                     : "border-amber-300 bg-amber-50 text-amber-800"
                   }`}>
                   <p className="font-semibold">
@@ -533,7 +533,7 @@ export function ImportStaffModal({ entitlementByRank, onClose }: Props) {
             {!isImporting && phase.type !== "done" && (
               <button
                 onClick={handleClose}
-                className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-light"
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-tint/60"
               >
                 Cancel
               </button>
@@ -546,7 +546,7 @@ export function ImportStaffModal({ entitlementByRank, onClose }: Props) {
                 <button
                   onClick={handleImport}
                   disabled={hasErrors || validCount === 0}
-                  className="rounded-md bg-brand-dark px-5 py-2 text-sm font-semibold text-white hover:bg-brand-mid disabled:opacity-50"
+                  className="rounded-lg bg-brand-primary shadow-sm shadow-indigo-500/25 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-50"
                 >
                   Import {validCount} Staff {validCount === 1 ? "Member" : "Members"}
                 </button>
@@ -555,7 +555,7 @@ export function ImportStaffModal({ entitlementByRank, onClose }: Props) {
             {phase.type === "done" && (
               <button
                 onClick={handleClose}
-                className="rounded-md bg-brand-dark px-5 py-2 text-sm font-semibold text-white hover:bg-brand-mid"
+                className="rounded-lg bg-brand-primary shadow-sm shadow-indigo-500/25 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-primary-hover"
               >
                 Close and Refresh
               </button>

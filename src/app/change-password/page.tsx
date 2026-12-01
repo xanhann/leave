@@ -53,14 +53,14 @@ export default function ChangePasswordPage() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-brand-light px-4 py-12">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-brand-tint via-brand-light to-brand-light px-4 py-12">
       <div className="mb-8 flex flex-col items-center gap-4">
-        <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-brand-dark shadow-lg">
-          <Logo variant="icon" iconSize={52} />
+        <div className="rounded-2xl shadow-xl shadow-indigo-500/20">
+          <Logo variant="icon" iconSize={64} />
         </div>
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-brand-dark">
-            IS<span className="text-brand-green">Audit</span>
+          <h1 className="text-2xl font-semibold text-brand-ink">
+            IS<span className="text-brand-primary">Audit</span>
           </h1>
           <p className="mt-0.5 text-xs font-medium uppercase tracking-[0.15em] text-slate-500">
             Information Systems Audit
@@ -69,7 +69,7 @@ export default function ChangePasswordPage() {
       </div>
 
       <div className="w-full max-w-sm">
-        <div className="rounded-xl border border-slate-200 bg-white p-8 shadow-md">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-8 shadow-xl shadow-slate-900/5">
           <h2 className="text-lg font-semibold text-slate-900">Set your password</h2>
           <p className="mt-1 text-sm text-slate-600">
             You are using a temporary password. Please choose a permanent one to continue.
@@ -118,7 +118,7 @@ export default function ChangePasswordPage() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-1 rounded-md bg-brand-dark px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-mid disabled:cursor-not-allowed disabled:opacity-60 transition-colors"
+              className="mt-1 rounded-lg bg-brand-primary shadow-sm shadow-indigo-500/25 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:cursor-not-allowed disabled:opacity-60 transition-colors"
             >
               {loading ? "Saving…" : "Set Password & Continue"}
             </button>

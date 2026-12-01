@@ -27,7 +27,7 @@ export function Pagination({
         disabled={page <= 1}
         onClick={() => onChange(page - 1)}
         aria-label="Previous page"
-        className="rounded px-2 py-1 hover:bg-slate-100 disabled:opacity-40"
+        className="rounded-lg px-2.5 py-1 hover:bg-brand-tint hover:text-brand-primary disabled:opacity-40"
       >
         ‹
       </button>
@@ -38,7 +38,7 @@ export function Pagination({
         disabled={page >= total}
         onClick={() => onChange(page + 1)}
         aria-label="Next page"
-        className="rounded px-2 py-1 hover:bg-slate-100 disabled:opacity-40"
+        className="rounded-lg px-2.5 py-1 hover:bg-brand-tint hover:text-brand-primary disabled:opacity-40"
       >
         ›
       </button>
@@ -61,16 +61,20 @@ export function StatCard({
   onClick?: () => void;
 }) {
   const base =
-    "w-full text-left rounded-lg border p-4 shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-brand-green";
+    "group relative w-full overflow-hidden text-left rounded-xl border p-4 shadow-sm transition-all focus:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/20";
   const style = active
-    ? "border-brand-green bg-brand-light ring-1 ring-brand-green"
+    ? "border-brand-primary bg-brand-tint ring-1 ring-brand-primary"
     : onClick
-      ? "border-slate-200 bg-white hover:border-brand-green/60 cursor-pointer"
-      : "border-slate-200 bg-white cursor-default";
+      ? "border-slate-200/80 bg-white hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md cursor-pointer"
+      : "border-slate-200/80 bg-white cursor-default";
   return (
     <button type="button" onClick={onClick} className={`${base} ${style}`}>
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
-      <p className={`mt-1.5 text-2xl font-bold ${accent ?? "text-slate-900"}`}>{value}</p>
+      <span
+        aria-hidden="true"
+        className={`absolute inset-y-0 left-0 w-1 ${active ? "bg-brand-primary" : "bg-gradient-to-b from-indigo-500 to-cyan-400 opacity-0 transition-opacity group-hover:opacity-100"}`}
+      />
+      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
+      <p className={`mt-1.5 text-3xl font-semibold tabular-nums tracking-tight ${accent ?? "text-slate-900"}`}>{value}</p>
       {onClick && (
         <p className="mt-1 text-[10px] text-slate-400">
           {active ? "Click to clear filter" : "Click to filter"}
@@ -105,7 +109,7 @@ export function SortHeader<T extends string>({
         className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-slate-500 hover:text-slate-800"
       >
         {label}
-        <span className={`text-[10px] ${active ? "text-brand-green" : "text-slate-300"}`}>
+        <span className={`text-[10px] ${active ? "text-brand-primary" : "text-slate-300"}`}>
           {active && sortDir === "desc" ? "▼" : "▲"}
         </span>
       </button>
@@ -128,10 +132,10 @@ export function LeaveHistoryPanel({
 }) {
   const taken = previousLeave.reduce((s, r) => s + (r.days_approved ?? r.days_required ?? 0), 0);
   const pct = annualEntitlement > 0 ? Math.min(100, Math.round((taken / annualEntitlement) * 100)) : 0;
-  const barColor = pct >= 95 ? "bg-red-400" : pct >= 70 ? "bg-amber-400" : "bg-brand-green";
+  const barColor = pct >= 95 ? "bg-red-400" : pct >= 70 ? "bg-amber-400" : "bg-brand-primary";
 
   return (
-    <div className="mt-4 rounded-lg border border-slate-200 bg-brand-light p-4">
+    <div className="mt-4 rounded-xl border border-indigo-100 bg-brand-tint/60 p-4">
       <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
         Staff Leave History
       </p>
@@ -184,14 +188,14 @@ export function BalanceTable({
 
   if (staff.length === 0) {
     return (
-      <div className="rounded-lg border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 shadow-sm">
+      <div className="rounded-xl border border-slate-200/80 bg-white p-6 text-center text-sm text-slate-500 shadow-sm">
         {emptyMessage}
       </div>
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+    <div className="overflow-x-auto rounded-xl border border-slate-200/80 bg-white shadow-sm">
       <table className="w-full min-w-[480px] text-sm">
         <thead className="border-b border-slate-200 bg-brand-light">
           <tr>
@@ -212,9 +216,9 @@ export function BalanceTable({
               s.annual_entitlement > 0
                 ? Math.min(100, Math.round((s.daysAlreadyTaken / s.annual_entitlement) * 100))
                 : 0;
-            const bar = pct >= 95 ? "bg-red-400" : pct >= 70 ? "bg-amber-400" : "bg-brand-green";
+            const bar = pct >= 95 ? "bg-red-400" : pct >= 70 ? "bg-amber-400" : "bg-brand-primary";
             return (
-              <tr key={s.id} className="hover:bg-brand-light">
+              <tr key={s.id} className="transition-colors hover:bg-brand-tint/60">
                 <td className="px-4 py-2.5 font-medium text-slate-900">{s.name}</td>
                 <td className="px-4 py-2.5 text-slate-600">{s.rank}</td>
                 <td className="px-4 py-2.5 text-center text-slate-600">{s.annual_entitlement}</td>

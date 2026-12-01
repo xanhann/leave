@@ -21,7 +21,7 @@ import { submitManualEntry, updateManualEntry } from "@/app/actions/scribe";
 function MyRequestsTab({ requests }: { requests: LeaveRequestRow[] }) {
   if (requests.length === 0) {
     return (
-      <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
+      <div className="rounded-xl border border-slate-200/80 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
         No leave requests yet.{" "}
         <Link href="/new-request" className="font-medium text-slate-700 underline">
           Submit your first request.
@@ -32,7 +32,7 @@ function MyRequestsTab({ requests }: { requests: LeaveRequestRow[] }) {
   return (
     <div className="flex flex-col gap-4">
       {requests.map((req) => (
-        <div key={req.id} className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+        <div key={req.id} className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm">
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-sm font-medium text-slate-900">
@@ -129,7 +129,7 @@ function MyEntriesTab({
 
   if (entries.length === 0) {
     return (
-      <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
+      <div className="rounded-xl border border-slate-200/80 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
         No manual entries yet. Use the{" "}
         <button
           type="button"
@@ -152,7 +152,7 @@ function MyEntriesTab({
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-x-auto rounded-xl border border-slate-200/80 bg-white shadow-sm">
         <table className="w-full min-w-[860px] text-sm">
           <thead className="border-b border-slate-200 bg-brand-light">
             <tr>
@@ -175,7 +175,7 @@ function MyEntriesTab({
               </tr>
             ) : (
               sorted.map((entry) => (
-                <tr key={entry.id} className="hover:bg-brand-light">
+                <tr key={entry.id} className="transition-colors hover:bg-brand-tint/60">
                   <td className="px-3 py-3">
                     <div className="font-medium text-slate-900">{entry.staffName}</div>
                     <div className="text-xs text-slate-400">{entry.staffPostingBranch}</div>
@@ -204,14 +204,14 @@ function MyEntriesTab({
                       <Link
                         href={`/print/${entry.id}`}
                         target="_blank"
-                        className="rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-brand-light"
+                        className="rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-brand-tint/60"
                       >
                         View
                       </Link>
                       <button
                         type="button"
                         onClick={() => onEdit(entry)}
-                        className="rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-brand-light"
+                        className="rounded border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-brand-tint/60"
                       >
                         Edit
                       </button>
@@ -427,7 +427,7 @@ function ManualEntryTab({
       )}
 
       {/* ── Staff Selection ── */}
-      <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm">
         <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Applicant</h3>
         <div className="flex flex-col gap-3">
           <div>
@@ -457,7 +457,7 @@ function ManualEntryTab({
                       set({ staffId: s.id, currentYearEntitlement: String(s.annual_entitlement ?? DEFAULT_ANNUAL_ENTITLEMENT) });
                       setStaffSearch("");
                     }}
-                    className={`w-full px-4 py-2 text-left text-sm hover:bg-brand-light transition-colors ${form.staffId === s.id ? "bg-brand-light font-semibold" : ""}`}
+                    className={`w-full px-4 py-2 text-left text-sm hover:bg-brand-tint/60 transition-colors ${form.staffId === s.id ? "bg-brand-light font-semibold" : ""}`}
                   >
                     {s.name}{" "}
                     <span className="text-slate-500">· {s.rank} · {s.posting_branch}</span>
@@ -467,12 +467,12 @@ function ManualEntryTab({
             </div>
           )}
           {selectedStaff && (
-            <div className="rounded-md border border-green-200 bg-green-50 px-4 py-2 text-sm text-green-800">
+            <div className="rounded-md border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">
               <span className="font-semibold">{selectedStaff.name}</span>{" "}
               · {selectedStaff.rank} · {selectedStaff.posting_branch}
               <button
                 type="button"
-                className="ml-3 text-xs text-green-600 underline"
+                className="ml-3 text-xs text-emerald-600 underline"
                 onClick={() => set({ staffId: "" })}
               >
                 Change
@@ -483,7 +483,7 @@ function ManualEntryTab({
       </div>
 
       {/* ── Section 4: Leave Entitlement ── */}
-      <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm">
         <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">4. Leave Entitlement</h3>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           <div>
@@ -519,7 +519,7 @@ function ManualEntryTab({
       </div>
 
       {/* ── Section 5: Leave Period ── */}
-      <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm">
         <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">5. Leave Period</h3>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
@@ -550,7 +550,7 @@ function ManualEntryTab({
       </div>
 
       {/* ── Sections 6–7: Address + Phone ── */}
-      <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm">
         <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">6–7. Contact & Address</h3>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
@@ -574,7 +574,7 @@ function ManualEntryTab({
       </div>
 
       {/* ── Section 8: Applicant Signature Date ── */}
-      <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm">
         <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">8. Applicant Signature</h3>
         <div className="max-w-xs">
           <label className="block text-sm font-medium text-slate-700 mb-1" htmlFor="applicantDate">
@@ -594,7 +594,7 @@ function ManualEntryTab({
       </div>
 
       {/* ── Section 9: Supervisor ── */}
-      <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm">
         <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">9. Immediate Supervisor</h3>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
@@ -652,7 +652,7 @@ function ManualEntryTab({
 
       {/* ── Section 10: Branch Head (only if supervisor approved) ── */}
       {form.supervisorStatus === "approved" && (
-        <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm">
           <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
             10. Approving Authority
           </h3>
@@ -730,7 +730,7 @@ function ManualEntryTab({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-light"
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-tint/60"
           >
             Cancel
           </button>
@@ -738,7 +738,7 @@ function ManualEntryTab({
           <button
             type="button"
             onClick={() => { setForm(emptyForm); setStaffSearch(""); setError(null); }}
-            className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-light"
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-tint/60"
           >
             Reset
           </button>
@@ -746,7 +746,7 @@ function ManualEntryTab({
         <button
           type="submit"
           disabled={loading}
-          className="rounded-md bg-brand-dark px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-mid disabled:opacity-60"
+          className="rounded-lg bg-brand-primary shadow-sm shadow-indigo-500/25 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-60"
         >
           {loading ? "Saving…" : editRecord ? "Save Changes" : "Save Manual Entry"}
         </button>
@@ -808,7 +808,7 @@ export function ScribeDashboard({
   return (
     <div className="flex flex-col gap-6">
       {/* Tab Bar */}
-      <div className="flex gap-1 rounded-lg border border-slate-200 bg-white p-1 shadow-sm w-fit flex-wrap">
+      <div className="flex gap-1 rounded-xl border border-slate-200/80 bg-white p-1 shadow-sm w-fit flex-wrap">
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -819,7 +819,7 @@ export function ScribeDashboard({
             }}
             className={`rounded-md px-4 py-2 text-sm font-medium transition-colors ${
               activeTab === tab.id
-                ? "bg-brand-dark text-white"
+                ? "bg-brand-primary text-white"
                 : "text-slate-600 hover:text-slate-900"
             }`}
           >
@@ -829,14 +829,14 @@ export function ScribeDashboard({
       </div>
 
       {successId && (
-        <div className="rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-800 flex items-center justify-between">
+        <div className="rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 flex items-center justify-between">
           <span>
             {successIsEdit ? "Entry updated." : "Manual entry saved."}{" "}
             <Link href={`/print/${successId}`} target="_blank" className="font-semibold underline">
               View form →
             </Link>
           </span>
-          <button type="button" onClick={() => setSuccessId(null)} className="text-green-600 hover:text-green-800">
+          <button type="button" onClick={() => setSuccessId(null)} className="text-emerald-600 hover:text-emerald-800">
             ✕
           </button>
         </div>

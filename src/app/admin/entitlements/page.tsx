@@ -29,13 +29,13 @@ export default async function EntitlementsPage() {
           >
             ← Back to Dashboard
           </Link>
-          <h1 className="mt-2 text-2xl font-bold text-slate-900">Leave Entitlements</h1>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-900">Leave Entitlements</h1>
           <p className="mt-1 text-sm text-slate-600">
             Annual leave days by rank. Change a figure here rather than asking for a code change.
           </p>
         </header>
 
-        <div className="mb-6 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
+        <div className="mb-6 rounded-lg border border-indigo-200 bg-brand-tint px-4 py-3 text-sm text-indigo-900">
           <p className="font-semibold">How this works</p>
           <p className="mt-1">
             Saving sets what a <span className="font-medium">newly added</span> staff member gets and
@@ -43,7 +43,7 @@ export default async function EntitlementsPage() {
             exists — use <span className="font-medium">Apply to existing</span> on a row to move those
             staff, after confirming how many are affected.
           </p>
-          <p className="mt-1.5 text-xs text-sky-800">
+          <p className="mt-1.5 text-xs text-indigo-800">
             An individual can still be given a different figure on their own staff record; applying a
             rank will overwrite it.
           </p>

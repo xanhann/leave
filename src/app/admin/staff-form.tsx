@@ -96,7 +96,7 @@ export function StaffForm({ allStaff, entitlementByRank, initial, action, submit
   return (
     <form key={formKey} onSubmit={handleSubmit} className="flex flex-col gap-5">
       {successName && (
-        <p className="rounded-md border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-700">
+        <p className="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
           {successName} added successfully. Form is ready for the next staff member.
         </p>
       )}
@@ -282,14 +282,14 @@ export function StaffForm({ allStaff, entitlementByRank, initial, action, submit
         <button
           type="button"
           onClick={() => router.push("/admin/staff")}
-          className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-light"
+          className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-tint/60"
         >
           {showPasswordField ? "Done" : "Cancel"}
         </button>
         <button
           type="submit"
           disabled={loading}
-          className="rounded-md bg-brand-dark px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-mid disabled:opacity-60"
+          className="rounded-lg bg-brand-primary shadow-sm shadow-indigo-500/25 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-60"
         >
           {loading ? "Saving…" : submitLabel}
         </button>

@@ -85,7 +85,7 @@ export function EntitlementsEditor({ entitlements }: Props) {
   return (
     <div className="flex flex-col gap-5">
       {notice && (
-        <div className="rounded-md border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-800">
+        <div className="rounded-md border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           {notice}
         </div>
       )}
@@ -95,7 +95,7 @@ export function EntitlementsEditor({ entitlements }: Props) {
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+      <div className="overflow-x-auto rounded-xl border border-slate-200/80 bg-white shadow-sm">
         <table className="w-full min-w-[720px] text-sm">
           <thead className="border-b border-slate-200 bg-brand-light">
             <tr>
@@ -120,7 +120,7 @@ export function EntitlementsEditor({ entitlements }: Props) {
             {entitlements.map((e) => {
               const isDirty = draft[e.rank] !== String(savedByRank[e.rank]);
               return (
-                <tr key={e.rank} className="hover:bg-brand-light">
+                <tr key={e.rank} className="transition-colors hover:bg-brand-tint/60">
                   <td className="px-4 py-3 font-medium text-slate-900">
                     {e.rank}
                     {e.isLegacy && (
@@ -176,7 +176,7 @@ export function EntitlementsEditor({ entitlements }: Props) {
                               ? "Everyone is already on this figure"
                               : undefined
                       }
-                      className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-brand-light disabled:cursor-not-allowed disabled:opacity-40"
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-brand-tint/60 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       {applying === e.rank ? "Applying…" : "Apply to existing"}
                     </button>
@@ -198,7 +198,7 @@ export function EntitlementsEditor({ entitlements }: Props) {
           type="button"
           onClick={handleSave}
           disabled={saving || !hasUnsaved || invalid.length > 0}
-          className="rounded-md bg-brand-dark px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-mid disabled:opacity-50"
+          className="rounded-lg bg-brand-primary shadow-sm shadow-indigo-500/25 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-primary-hover disabled:opacity-50"
         >
           {saving ? "Saving…" : "Save Changes"}
         </button>
@@ -228,14 +228,14 @@ export function EntitlementsEditor({ entitlements }: Props) {
               <button
                 type="button"
                 onClick={() => setConfirmRank(null)}
-                className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-light"
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-tint/60"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={() => handleApply(pending.rank)}
-                className="rounded-md bg-brand-dark px-4 py-2 text-sm font-semibold text-white hover:bg-brand-mid"
+                className="rounded-lg bg-brand-primary shadow-sm shadow-indigo-500/25 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-primary-hover"
               >
                 Apply to {pending.outOfStepCount}{" "}
                 {pending.outOfStepCount === 1 ? "person" : "people"}

@@ -24,7 +24,7 @@ function MonthlyChart({ data }: { data: BranchHeadStats["monthlyApproved"] }) {
   if (data.length === 0) return null;
   const max = Math.max(...data.map((d) => d.count));
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm">
       <h3 className="mb-4 text-xs font-semibold uppercase tracking-wide text-slate-500">
         Monthly Approvals ({new Date().getFullYear()})
       </h3>
@@ -34,7 +34,7 @@ function MonthlyChart({ data }: { data: BranchHeadStats["monthlyApproved"] }) {
             <span className="w-8 text-xs text-slate-500">{d.label}</span>
             <div className="group relative flex-1 h-5 bg-slate-100 rounded overflow-hidden">
               <div
-                className="h-full bg-brand-green rounded"
+                className="h-full bg-brand-primary rounded"
                 style={{ width: `${max > 0 ? (d.count / max) * 100 : 0}%` }}
               />
               <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-[10px] font-semibold text-transparent group-hover:text-white transition-colors">
@@ -188,7 +188,7 @@ function RequestModal({ req, branchHeadName, state, onStateChange, onApprove, on
           <div className="mt-5 flex justify-end gap-3 border-t border-slate-100 pt-4">
             <button
               onClick={onClose}
-              className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
               Cancel
             </button>
@@ -202,7 +202,7 @@ function RequestModal({ req, branchHeadName, state, onStateChange, onApprove, on
             <button
               disabled={state.loading || !canApprove}
               onClick={onApprove}
-              className="rounded-md bg-brand-green px-4 py-2 text-sm font-semibold text-white hover:bg-brand-green/90 disabled:opacity-50"
+              className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
             >
               {state.loading ? "…" : "Approve"}
             </button>
@@ -377,7 +377,7 @@ export function BranchHeadDashboard({ requests, allRequests, stats, orgStaff, br
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         <StatCard label={`${new Date().getFullYear()} Requests`} value={stats.totalCurrentYear} />
         <StatCard
-          label="All-Time Approved" value={stats.byStatus.approved} accent="text-green-700"
+          label="All-Time Approved" value={stats.byStatus.approved} accent="text-emerald-700"
           active={statusFilter === "approved"}
           onClick={() => handleStatFilter("approved")}
         />
@@ -402,8 +402,8 @@ export function BranchHeadDashboard({ requests, allRequests, stats, orgStaff, br
             onClick={() => handleStatFilter(item.value)}
             className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
               statusFilter === item.value
-                ? "bg-brand-dark text-white"
-                : "border border-slate-200 bg-white text-slate-600 hover:border-brand-green"
+                ? "bg-brand-primary text-white"
+                : "border border-slate-200 bg-white text-slate-600 hover:border-brand-primary"
             }`}
           >
             {item.label}
@@ -422,7 +422,7 @@ export function BranchHeadDashboard({ requests, allRequests, stats, orgStaff, br
           <input
             type="search"
             placeholder="Search by name, rank or branch…"
-            className="flex-1 min-w-[200px] rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-brand-green focus:outline-none focus:ring-1 focus:ring-brand-green"
+            className="flex-1 min-w-[200px] rounded-md border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary"
             value={search}
             onChange={(e) => { setSearch(e.target.value); setHistPage(1); }}
           />
@@ -430,7 +430,7 @@ export function BranchHeadDashboard({ requests, allRequests, stats, orgStaff, br
             <span>Departure from</span>
             <input
               type="date"
-              className="rounded-md border border-slate-300 px-2 py-1.5 text-sm shadow-sm focus:border-brand-green focus:outline-none focus:ring-1 focus:ring-brand-green"
+              className="rounded-md border border-slate-300 px-2 py-1.5 text-sm shadow-sm focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary"
               value={dateFrom}
               onChange={(e) => { setDateFrom(e.target.value); setHistPage(1); }}
             />
@@ -439,7 +439,7 @@ export function BranchHeadDashboard({ requests, allRequests, stats, orgStaff, br
             <span>to</span>
             <input
               type="date"
-              className="rounded-md border border-slate-300 px-2 py-1.5 text-sm shadow-sm focus:border-brand-green focus:outline-none focus:ring-1 focus:ring-brand-green"
+              className="rounded-md border border-slate-300 px-2 py-1.5 text-sm shadow-sm focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary"
               value={dateTo}
               onChange={(e) => { setDateTo(e.target.value); setHistPage(1); }}
             />
@@ -455,7 +455,7 @@ export function BranchHeadDashboard({ requests, allRequests, stats, orgStaff, br
           )}
         </div>
 
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-x-auto rounded-xl border border-slate-200/80 bg-white shadow-sm">
           <table className="w-full min-w-[600px] text-sm">
             <thead className="border-b border-slate-200 bg-brand-light">
               <tr>
@@ -476,7 +476,7 @@ export function BranchHeadDashboard({ requests, allRequests, stats, orgStaff, br
                 </tr>
               ) : (
                 pagedHistory.map((r) => (
-                  <tr key={r.id} className="hover:bg-brand-light">
+                  <tr key={r.id} className="transition-colors hover:bg-brand-tint/60">
                     <td className="px-4 py-2.5 font-medium text-slate-900">{r.staffName}</td>
                     <td className="px-4 py-2.5 text-slate-600">{r.staffRank}</td>
                     <td className="px-4 py-2.5 text-slate-600">{formatDate(r.dateSubmitted)}</td>
@@ -499,16 +499,16 @@ export function BranchHeadDashboard({ requests, allRequests, stats, orgStaff, br
         </h2>
 
         {activePending.length === 0 ? (
-          <div className="rounded-lg border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 shadow-sm">
+          <div className="rounded-xl border border-slate-200/80 bg-white p-6 text-center text-sm text-slate-500 shadow-sm">
             No requests pending your approval.
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-sky-200 bg-white shadow-sm">
+          <div className="overflow-x-auto rounded-lg border border-indigo-200 bg-white shadow-sm">
             <table className="w-full min-w-[560px] text-sm">
-              <thead className="border-b border-sky-100 bg-sky-50">
+              <thead className="border-b border-indigo-100 bg-brand-tint">
                 <tr>
                   {["Staff", "Rank", "Submitted", "Days Requested", "Departure", ""].map((h) => (
-                    <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-sky-800">{h}</th>
+                    <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-indigo-800">{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -516,11 +516,11 @@ export function BranchHeadDashboard({ requests, allRequests, stats, orgStaff, br
                 {activePending.map((req) => {
                   const isNew = !viewedIds.has(req.id);
                   return (
-                    <tr key={req.id} className={`hover:bg-brand-light ${isNew ? "font-semibold" : "font-normal"}`}>
+                    <tr key={req.id} className={`hover:bg-brand-tint/60 ${isNew ? "font-semibold" : "font-normal"}`}>
                       <td className="px-4 py-3 text-slate-900">
                         {req.applicant.name}
                         {isNew && (
-                          <span className="ml-2 rounded-full bg-sky-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                          <span className="ml-2 rounded-full bg-brand-tint0 px-1.5 py-0.5 text-[10px] font-bold text-white">
                             New
                           </span>
                         )}
@@ -533,7 +533,7 @@ export function BranchHeadDashboard({ requests, allRequests, stats, orgStaff, br
                         <button
                           type="button"
                           onClick={() => openModal(req.id)}
-                          className="rounded-md bg-brand-dark px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-mid"
+                          className="rounded-lg bg-brand-primary shadow-sm shadow-indigo-500/25 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-primary-hover"
                         >
                           View Request
                         </button>
@@ -579,7 +579,7 @@ export function BranchHeadDashboard({ requests, allRequests, stats, orgStaff, br
       )}
 
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-lg border border-sky-300 bg-sky-50 px-4 py-3 text-sm font-medium text-sky-800 shadow-lg">
+        <div className="fixed bottom-6 right-6 z-50 rounded-lg border border-indigo-300 bg-brand-tint px-4 py-3 text-sm font-medium text-indigo-800 shadow-lg">
           {toast}
         </div>
       )}

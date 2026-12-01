@@ -103,7 +103,7 @@ export function DeleteStaffButton({ staffId, staffName, adminEmail }: Props) {
                 type="button"
                 onClick={closeModal}
                 disabled={loading}
-                className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
               >
                 Cancel
               </button>

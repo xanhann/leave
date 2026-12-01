@@ -13,7 +13,7 @@ export function StaffImportActions({
     <>
       <button
         onClick={() => setOpen(true)}
-        className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-light shadow-sm"
+        className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-brand-tint/60 shadow-sm"
       >
         Import from Excel
       </button>

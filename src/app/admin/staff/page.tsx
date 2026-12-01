@@ -43,7 +43,7 @@ export default async function StaffDirectoryPage() {
       <div className="mx-auto w-full max-w-5xl px-4">
         <header className="mb-8 flex items-center justify-between gap-4 flex-wrap">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">Staff Directory</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Staff Directory</h1>
             <p className="mt-1 text-sm text-slate-600">
               {staff.length} staff record{staff.length === 1 ? "" : "s"}
             </p>
@@ -52,14 +52,14 @@ export default async function StaffDirectoryPage() {
             <StaffImportActions entitlementByRank={entitlementByRank} />
             <Link
               href="/admin/new"
-              className="rounded-md bg-brand-dark px-4 py-2 text-sm font-semibold text-white hover:bg-brand-mid"
+              className="rounded-lg bg-brand-primary shadow-sm shadow-indigo-500/25 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-primary-hover"
             >
               + Add Staff Member
             </Link>
           </div>
         </header>
 
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-x-auto rounded-xl border border-slate-200/80 bg-white shadow-sm">
           <table className="w-full min-w-[860px] text-sm">
             <thead className="border-b border-slate-200 bg-brand-light">
               <tr>
@@ -75,7 +75,7 @@ export default async function StaffDirectoryPage() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {staff.map((s) => (
-                <tr key={s.id} className="hover:bg-brand-light">
+                <tr key={s.id} className="transition-colors hover:bg-brand-tint/60">
                   <td className="px-4 py-3 font-medium text-slate-900">{s.name}</td>
                   <td className="px-4 py-3">
                     <span

@@ -27,7 +27,7 @@ export function MyRequestsRealtimeWatcher({ staffId }: { staffId: string }) {
 
   if (!toast) return null;
   return (
-    <div className="fixed bottom-6 right-6 z-50 rounded-lg border border-green-300 bg-green-50 px-4 py-3 text-sm font-medium text-green-800 shadow-lg">
+    <div className="fixed bottom-6 right-6 z-50 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 shadow-lg">
       {toast}
     </div>
   );

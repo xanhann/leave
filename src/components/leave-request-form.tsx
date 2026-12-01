@@ -206,7 +206,7 @@ export function LeaveRequestForm({ staff, supervisors, activePeriods, balances }
   if (submitted) {
     return (
       <div className="flex flex-col gap-6">
-        <div className="rounded-md border border-green-300 bg-green-50 px-4 py-3 text-sm text-green-800">
+        <div className="rounded-md border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           Your leave request has been submitted and is pending supervisor approval. You can download
           the approved form once it has been fully approved.
         </div>
@@ -214,13 +214,13 @@ export function LeaveRequestForm({ staff, supervisors, activePeriods, balances }
           <button
             type="button"
             onClick={() => setSubmitted(false)}
-            className="rounded-md border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+            className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
           >
             Submit Another
           </button>
           <a
             href="/my-requests"
-            className="rounded-md bg-brand-dark px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-mid"
+            className="rounded-lg bg-brand-primary shadow-sm shadow-indigo-500/25 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-primary-hover"
           >
             View My Requests
           </a>
@@ -499,7 +499,7 @@ export function LeaveRequestForm({ staff, supervisors, activePeriods, balances }
         <button
           type="submit"
           disabled={submitting || supervisors.length === 0 || !!balanceError}
-          className="rounded-md bg-brand-dark px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-mid focus:outline-none focus:ring-2 focus:ring-brand-green focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-lg bg-brand-primary shadow-sm shadow-indigo-500/25 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-primary-hover focus:outline-none focus:ring-2 focus:ring-brand-primary focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting ? "Submitting…" : "Submit Leave Request"}
         </button>

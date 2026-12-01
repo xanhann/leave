@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 function RequestCard({ req }: { req: LeaveRequestRow }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm">
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-sm font-medium text-slate-900">
@@ -93,21 +93,21 @@ export default async function MyRequestsPage() {
       <div className="mx-auto w-full max-w-3xl px-4">
         <header className="mb-8 flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">My Leave Requests</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">My Leave Requests</h1>
             <p className="mt-1 text-sm text-slate-600">
               {staff.name} · {staff.rank} · {staff.posting_branch}
             </p>
           </div>
           <Link
             href="/new-request"
-            className="rounded-md bg-brand-dark px-4 py-2 text-sm font-semibold text-white hover:bg-brand-mid"
+            className="rounded-lg bg-brand-primary shadow-sm shadow-indigo-500/25 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-primary-hover"
           >
             + New Request
           </Link>
         </header>
 
         {requests.length === 0 ? (
-          <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
+          <div className="rounded-xl border border-slate-200/80 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
             No leave requests yet.{" "}
             <Link href="/new-request" className="font-medium text-slate-700 underline">
               Submit your first request.
